@@ -93,9 +93,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,100),camR=8.5;
 function size(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;camR=w/h<.8?12.5:8.5;cam.updateProjectionMatrix();}
 size();addEventListener('resize',size);
-scene.add(new THREE.HemisphereLight(0xcfd8ff,0x3a2a6a,1.6));
-var key=new THREE.DirectionalLight(0xffd6ea,1.8);key.position.set(3,5,4);scene.add(key);
-var rim=new THREE.PointLight(0x7aa8ff,1.8,18);rim.position.set(-3,3,-3);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcfd8ff,0x3a2a6a,.6));
+var key=new THREE.DirectionalLight(0xffd6ea,.75);key.position.set(3,5,4);scene.add(key);
+var rim=new THREE.PointLight(0x7aa8ff,.9,18);rim.position.set(-3,3,-3);scene.add(rim);
 var fillL=new THREE.PointLight(0xffa0d0,0,10);fillL.position.set(2,-1,2);scene.add(fillL);
 
 var cols=[{b:'#fff1f7',t:'#ff6fae'},{b:'#eef4ff',t:'#6f9bff'},{b:'#ffd9ea',t:'#ffffff'},{b:'#e0647a',t:'#6e0a1c',g:'#ff3b5c'}];
@@ -114,7 +114,7 @@ var curve=new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(.03,.33,.01),new V3(-
 var stemGeo=new THREE.TubeGeometry(curve,16,.04,6,false);
 var stemMat=new THREE.MeshStandardMaterial({color:0x6fc3a4,roughness:.6});
 var leafMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide});
-var petalMat=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.28,metalness:.06,clearcoat:.9,clearcoatRoughness:.15,emissive:new THREE.Color('#3a0f2e'),emissiveIntensity:.7});
+var petalMat=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.35,metalness:.04,clearcoat:.7,clearcoatRoughness:.2,emissive:new THREE.Color('#1a0618'),emissiveIntensity:.18});
 
 var T=[],hit=[],msgs=[
   "ok what else would you like me to build you, lmaooo",
@@ -363,10 +363,10 @@ function apply(t){
       o.head.rotation.y=Math.sin(t*.6+o.ph*1.3)*.04*b;
     }
   });
-  petalMat.emissiveIntensity=.42+.22*Math.sin(t*.5);
+  petalMat.emissiveIntensity=.15+.08*Math.sin(t*.5);
   var closeup=Math.max(0,1-S.czoom/.6);
-  fillL.intensity=closeup*1.4+.18*Math.sin(t*.7)*S.bloom;
-  rim.intensity=1.8+closeup*.8+.3*Math.sin(t*.9+1.2);
+  fillL.intensity=closeup*.6+.08*Math.sin(t*.7)*S.bloom;
+  rim.intensity=.9+closeup*.3+.1*Math.sin(t*.9+1.2);
   var R=camR*(.7+.3*S.cam)*zoom*S.czoom;
   var lookY=1.3+S.cshift;
   cam.position.set(Math.sin(phi)*Math.sin(theta)*R,lookY+Math.cos(phi)*R,Math.sin(phi)*Math.cos(theta)*R);
@@ -376,9 +376,9 @@ function apply(t){
   // glow fades when camera is close and level with flowers (most blinding angle)
   // camElevation: 0=side-on, 1=directly above. czoom<1 means we're zoomed in close.
   var camElevation=MU.clamp((cam.position.y-1.0)/4,0,1); // 1.0=flower head height
-  var glowScale=camElevation*.5+.28+(1-camElevation)*(.35*(2-1/Math.max(S.czoom,.3)));
-  glowScale=MU.clamp(glowScale,0.14,0.62);
-  glowMat.forEach(function(m,i){m.opacity=glowScale*(1+.25*Math.sin(t*1.1+i*1.7));});
+  var glowScale=camElevation*.3+.12+(1-camElevation)*(.15*(2-1/Math.max(S.czoom,.3)));
+  glowScale=MU.clamp(glowScale,0.06,0.28);
+  glowMat.forEach(function(m,i){m.opacity=glowScale*(1+.2*Math.sin(t*1.1+i*1.7));});
   cloudG.rotation.y=t*.01;
   scene.fog.color.copy(fogA).lerp(fogB,S.sky);
   document.getElementById('moon').style.opacity=1-.9*S.sky;
@@ -397,7 +397,7 @@ function apply(t){
 var last=performance.now();
 renderer.setAnimationLoop(function(now){
   var dt=Math.min((now-last)/1000,.05);last=now;
-  if(!drag){theta+=(vel+(reduce?0:.07))*dt;vel*=.95;}
+  if(!drag){theta+=(vel+(reduce?0:.05))*dt;vel*=Math.pow(.88,dt*60);}
   if(!reduce)for(var i=0;i<PN;i++){pp[i*3+1]+=sp[i]*dt*S.rush;pp[i*3]+=Math.sin(now/1500+i)*.002;if(pp[i*3+1]>5)pp[i*3+1]=0;}
   pol.geometry.attributes.position.needsUpdate=true;
   for(var oj=0;oj<36;oj++){ob[oj*3+1]+=.12*dt;ob[oj*3]+=Math.sin(now/4000+oj)*.004;if(ob[oj*3+1]>7)ob[oj*3+1]=-.5;}
@@ -437,7 +437,8 @@ var line=document.getElementById('line'),hint=document.getElementById('hint'),eg
 cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cv.setPointerCapture(e.pointerId);vel=0;});
 cv.addEventListener('pointermove',function(e){
   if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
-  theta-=dx*.006;phi=MU.clamp(phi-dy*.004,.5,1.5);vel=-dx*.35;
+  var sens=6/innerWidth;
+  theta-=dx*sens;phi=MU.clamp(phi-dy*sens,.5,1.5);vel=-dx*sens*60;
 });
 cv.addEventListener('pointerup',function(e){
   if(!drag)return;
@@ -454,6 +455,21 @@ cv.addEventListener('pointerup',function(e){
   if(!found[i2]){found[i2]=1;nf++;upd();}
 });
 cv.addEventListener('wheel',function(e){e.preventDefault();zoom=MU.clamp(zoom+e.deltaY*.001,.6,1.4);},{passive:false});
+
+// pinch-to-zoom for mobile
+var pinchD0=0;
+cv.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){
+    pinchD0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  }
+},{passive:true});
+cv.addEventListener('touchmove',function(e){
+  if(e.touches.length===2){
+    var d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(pinchD0>0){zoom=MU.clamp(zoom*(d/pinchD0),.6,1.4);}
+    pinchD0=d;
+  }
+},{passive:true});
 
 var L=[
   'warning: this is what happens when your friend is a developer.',
