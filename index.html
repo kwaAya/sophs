@@ -21,12 +21,10 @@ canvas:active{cursor:grabbing}
 #moon{position:fixed;top:11%;right:11%;width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fffdf3,#e9ecff 55%,#b9c3ff);box-shadow:0 0 70px 20px rgba(190,205,255,.32),0 0 180px 70px rgba(150,170,255,.14);pointer-events:none}
 #shoot{position:fixed;left:0;top:0;width:120px;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.92));opacity:0;pointer-events:none;border-radius:2px}
 #haze{position:fixed;inset:0;pointer-events:none;background:radial-gradient(85% 60% at 50% 52%,transparent 48%,rgba(8,5,36,.58) 100%),radial-gradient(70% 32% at 50% 100%,rgba(255,150,200,.14),transparent)}
-#cue{position:fixed;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s}
-#cue i{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.72);animation:rg 2.2s ease-out infinite}
-#cue i+i{animation-delay:1.1s}
-#cue b{position:absolute;left:0;top:32px;transform:translate(-50%,0);white-space:nowrap;font:italic 300 14px/1 'Fraunces',Georgia,serif;letter-spacing:.05em;text-shadow:0 2px 14px rgba(20,10,60,.6);animation:fl 2.4s ease-in-out infinite}
-@keyframes rg{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.8);opacity:0}}
-@keyframes fl{50%{transform:translate(-50%,5px)}}
+#cue{position:fixed;left:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s;transform:translate(-50%,-100%);text-align:center}
+#cue-arrow{width:32px;height:48px;display:block;margin:0 auto;filter:drop-shadow(0 0 6px rgba(255,180,220,.8));animation:ab 1.4s ease-in-out infinite}
+#cue b{display:block;font:italic 300 13px/1 'Fraunces',Georgia,serif;letter-spacing:.05em;color:var(--pearl);text-shadow:0 2px 14px rgba(20,10,60,.8);margin-top:4px;white-space:nowrap}
+@keyframes ab{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 #milestone{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 72px);transform:translateX(-50%);z-index:4;pointer-events:none;padding:9px 20px;border-radius:999px;background:rgba(12,8,40,.65);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,180,220,.25);font:italic 300 15px/1.2 'Fraunces',Georgia,serif;color:var(--pearl);opacity:0;white-space:nowrap;text-shadow:0 0 20px rgba(255,160,210,.7);box-shadow:0 0 32px rgba(255,120,190,.18)}
 #share{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;opacity:0;padding:0 20px}
 #share-box{width:100%;max-width:320px;padding:22px 24px;border-radius:24px;background:rgba(10,6,36,.75);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,180,220,.2);text-align:center;box-shadow:0 20px 60px rgba(10,6,40,.6)}
@@ -56,14 +54,14 @@ h1{margin:0 auto 4px;max-width:22em;min-height:1.2em;font:italic 300 clamp(22px,
 #start span{font-size:12px;letter-spacing:.07em;color:var(--mist);animation:bl 2.2s ease-in-out infinite}
 #start em{font:italic 300 15px/1.3 'Fraunces',Georgia,serif;color:var(--mist);opacity:.75;margin-top:-8px}
 @keyframes bl{50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){.bud i,#start span,#cue i,#cue b{animation:none}}
+@media(prefers-reduced-motion:reduce){.bud i,#start span,#cue-arrow{animation:none}}
 </style>
 </head>
 <body>
 <div class="sky" id="night"></div><div class="sky" id="dawn"></div><div id="moon"></div><div id="shoot"></div>
 <canvas id="c" aria-label="An animated garden of pink, blue and white tulips. Drag to turn it, tap a tulip for a surprise."></canvas>
 <div id="haze"></div>
-<div id="cue"><i></i><i></i><b></b></div>
+<div id="cue"><svg id="cue-arrow" viewBox="0 0 32 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 4 L16 36" stroke="white" stroke-width="2.5" stroke-linecap="round"/><path d="M7 26 L16 38 L25 26" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="cue-label"></b></div>
 <div class="egg" id="egg"></div>
 <div id="brag">now go brag &#x1F642;&#x200D;&#x2195;&#xFE0F;</div>
 <div id="milestone"></div>
@@ -93,12 +91,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,100),camR=8.5;
 function size(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;camR=w/h<.8?12.5:8.5;cam.updateProjectionMatrix();}
 size();addEventListener('resize',size);
-scene.add(new THREE.HemisphereLight(0xcfd8ff,0x3a2a6a,.6));
-var key=new THREE.DirectionalLight(0xffd6ea,.75);key.position.set(3,5,4);scene.add(key);
-var rim=new THREE.PointLight(0x7aa8ff,.9,18);rim.position.set(-3,3,-3);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcfd8ff,0x3a2a6a,.85));
+var key=new THREE.DirectionalLight(0xffd6ea,1.1);key.position.set(3,5,4);scene.add(key);
+var rim=new THREE.PointLight(0x7aa8ff,1.1,18);rim.position.set(-3,3,-3);scene.add(rim);
 var fillL=new THREE.PointLight(0xffa0d0,0,10);fillL.position.set(2,-1,2);scene.add(fillL);
+var underL=new THREE.PointLight(0xff8ab0,.55,12);underL.position.set(0,-2,0);scene.add(underL);
 
-var cols=[{b:'#fff1f7',t:'#ff6fae'},{b:'#eef4ff',t:'#6f9bff'},{b:'#ffd9ea',t:'#ffffff'},{b:'#e0647a',t:'#6e0a1c',g:'#ff3b5c'}];
+var cols=[{b:'#fff1f7',t:'#ff6fae'},{b:'#eef4ff',t:'#7fb0ff'},{b:'#ffd9ea',t:'#ffffff'},{b:'#e8607a',t:'#9e1a3a',g:'#ff3b5c'}];
 function petalGeo(len,wid,cup,flare,c){
   var g=new THREE.PlaneGeometry(1,1,18,28),p=g.attributes.position,b=c&&new THREE.Color(c.b),tp=c&&new THREE.Color(c.t),k=new THREE.Color(),col=new Float32Array(p.count*3);
   for(var i=0;i<p.count;i++){
@@ -337,7 +336,7 @@ function shoot(){
 var OB=points(36,1.8),ob=OB.geometry.attributes.position.array;OB.material.opacity=.14;OB.material.fog=false;
 for(var oi=0;oi<36;oi++){ob[oi*3]=(Math.random()-.5)*18;ob[oi*3+1]=Math.random()*6;ob[oi*3+2]=(Math.random()-.5)*18;var oc=pcs[oi%3];OB.geometry.attributes.color.array.set([oc.r,oc.g,oc.b],oi*3);}
 
-var cueEl=document.getElementById('cue'),cueB=cueEl.querySelector('b'),cueO=null,cueUp=0,curLb='',idleI=-1,lastTap=performance.now();
+var cueEl=document.getElementById('cue'),cueB=document.getElementById('cue-label'),cueO=null,cueUp=0,curLb='',idleI=-1,lastTap=performance.now();
 
 function glint(){
   var a=Math.random()*6.28,r=Math.random()*6.5,k=bc++%BN,cc=cols[(Math.random()*4)|0],c=new THREE.Color(cc.g||cc.t);
