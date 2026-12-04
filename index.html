@@ -126,7 +126,7 @@ for(var ei=0;ei<ep.count;ei++){
 eg.setAttribute('color',new THREE.BufferAttribute(ec,3));
 envS.add(new THREE.Mesh(eg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
 var envTex=new THREE.PMREMGenerator(renderer).fromScene(envS,.04).texture;
-petalMat.envMap=envTex;petalMat.envMapIntensity=.5;leafMat.envMap=envTex;leafMat.envMapIntensity=.25;
+petalMat.envMap=envTex;petalMat.envMapIntensity=.35;leafMat.envMap=envTex;leafMat.envMapIntensity=.25;
 
 var T=[],hit=[],msgs=[
   "ok what else would you like me to build you, lmaooo",
