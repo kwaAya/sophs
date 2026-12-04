@@ -97,6 +97,9 @@ var LC={hs:[new THREE.Color(0xcfd8ff),new THREE.Color(0xffdcec)],hg:[new THREE.C
 var rim=new THREE.PointLight(0x7aa8ff,1.1,18);rim.position.set(-3,3,-3);scene.add(rim);
 var fillL=new THREE.PointLight(0xffa0d0,0,10);fillL.position.set(2,-1,2);scene.add(fillL);
 var underL=new THREE.PointLight(0xff8ab0,.55,12);underL.position.set(0,-2,0);scene.add(underL);
+// camera-tracking spotlight — follows look direction, creates focused stage feel
+var camSpot=new THREE.SpotLight(0xfff0f5,.7,28,Math.PI*.18,.6,1.2);
+camSpot.position.set(0,8,0);scene.add(camSpot);scene.add(camSpot.target);
 
 var cols=[{b:'#fff1f7',t:'#ff6fae'},{b:'#eef4ff',t:'#7fb0ff'},{b:'#ffd9ea',t:'#ffffff'},{b:'#e8607a',t:'#9e1a3a',g:'#ff3b5c'}];
 function petalGeo(len,wid,cup,flare,c){
@@ -109,11 +112,11 @@ function petalGeo(len,wid,cup,flare,c){
   g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;
 }
 var geos=cols.map(function(c){return [petalGeo(1.05,.8,.5,.12,c),petalGeo(.95,.7,.5,.12,c)];});
-var leafGeo=petalGeo(1.9,.8,.28,1.1,{b:'#2a8a74',t:'#8fe3c2'});
+var leafGeo=petalGeo(1.9,.8,.28,1.1,{b:'#1a6b4a',t:'#2d9e6b'});
 var curve=new THREE.CatmullRomCurve3([new V3(0,0,0),new V3(.03,.33,.01),new V3(-.05,.66,0),new V3(0,1,0)]);
 var stemGeo=new THREE.TubeGeometry(curve,16,.04,6,false);
 var stemMat=new THREE.MeshStandardMaterial({color:0x6fc3a4,roughness:.6});
-var leafMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide});
+var leafMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide});
 var petalMat=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.35,metalness:.04,clearcoat:.45,clearcoatRoughness:.25,emissive:new THREE.Color('#1a0618'),emissiveIntensity:.18});
 
 var envS=new THREE.Scene(),eg=new THREE.SphereGeometry(10,32,16),ep=eg.attributes.position,ec=new Float32Array(ep.count*3),eA=new THREE.Color(0x2a2468),eH=new THREE.Color(0xff9fcf),eT=new THREE.Color(0x1a2a7a),eC=new THREE.Color(),eD=new V3(.45,.7,.55).normalize(),eV=new V3();
@@ -126,7 +129,7 @@ for(var ei=0;ei<ep.count;ei++){
 eg.setAttribute('color',new THREE.BufferAttribute(ec,3));
 envS.add(new THREE.Mesh(eg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
 var envTex=new THREE.PMREMGenerator(renderer).fromScene(envS,.04).texture;
-petalMat.envMap=envTex;petalMat.envMapIntensity=.35;leafMat.envMap=envTex;leafMat.envMapIntensity=.25;
+petalMat.envMap=envTex;petalMat.envMapIntensity=.35;leafMat.envMap=envTex;leafMat.envMapIntensity=.06;
 
 var T=[],hit=[],msgs=[
   "ok what else would you like me to build you, lmaooo",
@@ -383,6 +386,11 @@ function apply(t){
   var lookY=1.3+S.cshift;
   cam.position.set(Math.sin(phi)*Math.sin(theta)*R,lookY+Math.cos(phi)*R,Math.sin(phi)*Math.cos(theta)*R);
   cam.lookAt(0,lookY,0);
+  // spotlight tracks camera — always illuminates where you're looking
+  camSpot.position.copy(cam.position).multiplyScalar(.6).add(new V3(0,6,0));
+  camSpot.target.position.set(0,lookY,0);
+  camSpot.target.updateMatrixWorld();
+  camSpot.intensity=.5+.2*S.bloom;
   UT.value=t;
   grass.scale.y=bl2.scale.y=Math.max(S.earth,.01);
   // glow fades when camera is close and level with flowers (most blinding angle)
