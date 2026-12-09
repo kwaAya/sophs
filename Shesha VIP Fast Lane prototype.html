@@ -1,0 +1,1238 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Shesha VIP Fast Lane prototype</title>
+<meta name="claude:search" content="Interactive pitch prototype of Shesha, South Africa's fuel fast lane. Three synchronized views: driver mobile app, Engen forecourt attendant tablet, and a pitch simulator bar with a live security log. Covers e-tag detection, Open Banking pre-authorisation, Fill Tank partial capture, declined pre-auth, and receipts. Dark mode with amber and emerald accents.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600&family=Orbitron:wght@600&display=swap">
+<style>
+/* ─── TOKENS ─────────────────────────────────────────────────────────────── */
+:root {
+  box-sizing: border-box;
+  color-scheme: dark;
+  padding-top: env(safe-area-inset-top, 0px);
+  --bg: #080B10;
+  --p:  #0E1420;
+  --p2: #141C2A;
+  --ln: #1E2D42;
+  --fg: #EEF2F7;
+  --mu: #7A8EA8;
+  --am: #F59E0B;
+  --am2: #FBBF24;
+  --tl: #0EA5E9;
+  --gr: #10B981;
+  --rd: #EF4444;
+}
+*, *:before, *:after { box-sizing: inherit; }
+html, body { margin: 0; }
+
+/* ─── AURORA BACKGROUND ───────────────────────────────────────────────────── */
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 Inter, Barlow, system-ui, sans-serif;
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 900px 420px at 60% -80px, #F59E0B18, transparent 70%),
+    radial-gradient(ellipse 700px 350px at 20% 60%,  #0EA5E914, transparent 70%),
+    radial-gradient(ellipse 600px 300px at 80% 90%,  #7C3AED12, transparent 70%);
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  0%   { opacity: 1;   transform: translate(0, 0) scale(1); }
+  33%  { opacity: .85; transform: translate(30px, -20px) scale(1.04); }
+  66%  { opacity: .9;  transform: translate(-20px, 15px) scale(.97); }
+  100% { opacity: 1;   transform: translate(10px, -10px) scale(1.02); }
+}
+
+/* Everything sits above the aurora */
+header, .stats, main, .sim, #intro, #sum { position: relative; z-index: 1; }
+
+/* ─── TYPE ────────────────────────────────────────────────────────────────── */
+.h { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
+
+/* ─── HEADER ──────────────────────────────────────────────────────────────── */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--ln);
+  background: rgba(14, 20, 32, .85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.logo {
+  font-size: 36px;
+  line-height: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  letter-spacing: -0.5px;
+}
+.logo i {
+  width: 13px;
+  height: 28px;
+  background: linear-gradient(160deg, var(--am2), var(--am));
+  transform: skewX(-14deg);
+  box-shadow: 0 0 18px #F59E0B55;
+}
+.sub { color: var(--mu); font-size: 13px; margin-top: 2px; font-family: Inter, Barlow, sans-serif; }
+
+/* view switcher */
+.sw {
+  display: flex;
+  background: var(--p2);
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.sw button {
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  padding: 7px 16px;
+  font: 600 13px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: background .18s, color .18s;
+}
+.sw .on {
+  background: var(--am);
+  color: #080B10;
+  box-shadow: 0 2px 10px #F59E0B44;
+}
+.sw button:not(.on):hover { background: rgba(255,255,255,.06); color: var(--fg); }
+
+/* intro / back button */
+.ib {
+  border: 1px solid var(--ln);
+  background: transparent;
+  color: var(--mu);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: 600 13px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  transition: border-color .18s, color .18s;
+}
+.ib:hover { border-color: var(--am); color: var(--am); }
+
+/* live demo pill */
+#live-pill {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: rgba(16,185,129,.12);
+  border: 1px solid rgba(16,185,129,.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: 600 12px Inter, Barlow, sans-serif;
+  color: var(--gr);
+  animation: fadein .5s ease both;
+}
+#live-pill .dot-pulse {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--gr);
+  box-shadow: 0 0 6px var(--gr);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: .5; transform: scale(.7); }
+}
+@keyframes fadein { from { opacity: 0; transform: translateY(-6px); } }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible { outline: 2px solid var(--am); outline-offset: 2px; }
+
+/* ─── STATS BAR ───────────────────────────────────────────────────────────── */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  padding: 10px 24px;
+  background: rgba(14,20,32,.7);
+  border-bottom: 1px solid var(--ln);
+  font-size: 13px;
+  color: var(--mu);
+  font-family: Inter, Barlow, sans-serif;
+}
+.stats b {
+  font: 700 20px "Barlow Condensed", sans-serif;
+  color: var(--am);
+  margin-right: 4px;
+}
+
+/* ─── MAIN LAYOUT ─────────────────────────────────────────────────────────── */
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px 20px 40px;
+}
+main.d .tabw,
+main.a .phw,
+main.k .tabw,
+main.k .phw { display: none; }
+
+/* ─── DEVICE CAPTIONS ─────────────────────────────────────────────────────── */
+.cap {
+  text-align: center;
+  color: var(--mu);
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  font-family: Inter, Barlow, sans-serif;
+}
+
+/* ─── PHONE ───────────────────────────────────────────────────────────────── */
+.phone {
+  width: 310px;
+  min-height: 660px;
+  border: 10px solid #040609;
+  border-radius: 44px;
+  background: var(--p);
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 40px 90px #000d,
+    0 0 0 1px #1E2D42,
+    inset 0 1px 0 #2a3a52;
+  position: relative;
+  transform: perspective(900px) rotateY(-3deg) rotateX(1deg);
+  transition: transform .4s ease;
+}
+.phw:hover .phone { transform: perspective(900px) rotateY(0deg) rotateX(0deg); }
+
+/* notch */
+.isl {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90px;
+  height: 24px;
+  border-radius: 20px;
+  background: #040609;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.isl::after {
+  content: '';
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #0d1118;
+  box-shadow: 0 0 0 1px #1a2535;
+}
+
+/* ─── TABLET ──────────────────────────────────────────────────────────────── */
+.tab {
+  width: min(600px, 100%);
+  min-height: 520px;
+  border: 12px solid #040609;
+  border-radius: 22px;
+  background: var(--p);
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 40px 90px #000c,
+    0 0 0 1px #1E2D42,
+    inset 0 1px 0 #2a3a52;
+  position: relative;
+}
+.tabw { flex: 1 1 460px; max-width: 600px; }
+
+/* ─── SHARED INTERNALS ────────────────────────────────────────────────────── */
+.pad {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+.card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  padding: 12px 14px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.sm { font-size: 13px; color: var(--mu); font-family: Inter, Barlow, sans-serif; }
+.row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.big {
+  font: 700 46px/1 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── CHIPS / AMOUNT SELECTOR ─────────────────────────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button {
+  flex: 1 1 60px;
+  border: 1px solid var(--ln);
+  background: rgba(255,255,255,.04);
+  color: var(--fg);
+  border-radius: 12px;
+  padding: 10px 4px;
+  font: 700 18px "Barlow Condensed", sans-serif;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.chips button:hover { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.08); }
+.chips .sel {
+  border-color: var(--am);
+  background: rgba(245,158,11,.12);
+  color: var(--am);
+  box-shadow: 0 0 10px #F59E0B22;
+}
+
+button:disabled, input:disabled, select:disabled { opacity: .4; cursor: not-allowed; }
+
+input, select {
+  width: 100%;
+  background: rgba(0,0,0,.35);
+  color: var(--fg);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: 15px Inter, Barlow, sans-serif;
+  transition: border-color .15s;
+}
+input:hover, select:hover { border-color: rgba(245,158,11,.4); }
+
+.tg { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.tg input { width: auto; }
+
+/* ─── PRIMARY BUTTONS ─────────────────────────────────────────────────────── */
+.btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 14px;
+  font: 700 18px "Barlow Condensed", sans-serif;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--am2), var(--am));
+  color: #080B10;
+  box-shadow: 0 4px 20px #F59E0B33;
+  transition: transform .15s, box-shadow .15s, filter .15s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px #F59E0B55;
+  filter: brightness(1.05);
+}
+.btn:active { transform: translateY(0); box-shadow: 0 2px 10px #F59E0B33; }
+.btn.g {
+  background: linear-gradient(135deg, #34d399, var(--gr));
+  box-shadow: 0 4px 20px #10B98133;
+  color: #080B10;
+}
+.btn.g:hover { box-shadow: 0 8px 28px #10B98155; }
+.btn.o {
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--ln);
+  color: var(--fg);
+  box-shadow: none;
+}
+.btn.o:hover { border-color: var(--am); color: var(--am); background: rgba(245,158,11,.06); box-shadow: none; }
+
+/* ─── TRACK LIST ──────────────────────────────────────────────────────────── */
+.trk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trk li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--mu);
+  font-family: Inter, Barlow, sans-serif;
+}
+.trk li:before {
+  content: "";
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--ln);
+  flex: none;
+}
+.trk .dn { color: var(--fg); }
+.trk .dn:before { background: var(--gr); border-color: var(--gr); box-shadow: 0 0 6px #10B98166; }
+.trk .nw { color: var(--am); font-weight: 600; }
+.trk .nw:before { border-color: var(--am); background: var(--am); box-shadow: 0 0 8px #F59E0B88; }
+.trk .bad { color: var(--rd); font-weight: 600; }
+.trk .bad:before { border-color: var(--rd); background: var(--rd); box-shadow: 0 0 8px #EF444488; }
+
+/* ─── FUEL METER ──────────────────────────────────────────────────────────── */
+.meter {
+  background: rgba(0,0,0,.55);
+  border: 1px solid rgba(245,158,11,.25);
+  border-radius: 16px;
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--am);
+  box-shadow: 0 0 30px #F59E0B18, inset 0 1px 0 rgba(245,158,11,.1);
+}
+.meter .big {
+  font-family: Orbitron, "Barlow Condensed", sans-serif;
+  font-size: 36px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 20px #F59E0Bcc, 0 0 40px #F59E0B55;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── PROGRESS BAR ────────────────────────────────────────────────────────── */
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.07);
+  overflow: hidden;
+}
+.bar b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--am), var(--am2));
+  transition: width .1s;
+  box-shadow: 0 0 8px #F59E0B55;
+  border-radius: 999px;
+}
+
+/* ─── STATUS BADGES ───────────────────────────────────────────────────────── */
+.badge {
+  border-radius: 12px;
+  padding: 14px 16px;
+  font: 700 18px "Barlow Condensed", sans-serif;
+  text-align: center;
+  letter-spacing: .04em;
+}
+.badge.g {
+  background: rgba(16,185,129,.1);
+  color: #34d399;
+  border: 1px solid rgba(16,185,129,.35);
+  box-shadow: 0 0 24px rgba(16,185,129,.15), inset 0 1px 0 rgba(16,185,129,.1);
+}
+.badge.r {
+  background: rgba(239,68,68,.1);
+  color: #fca5a5;
+  border: 1px solid rgba(239,68,68,.35);
+  box-shadow: 0 0 24px rgba(239,68,68,.15), inset 0 1px 0 rgba(239,68,68,.1);
+}
+.badge.a {
+  background: rgba(245,158,11,.1);
+  color: var(--am);
+  border: 1px solid rgba(245,158,11,.35);
+  box-shadow: 0 0 24px rgba(245,158,11,.15), inset 0 1px 0 rgba(245,158,11,.1);
+}
+
+/* ─── REGISTRATION PLATE ──────────────────────────────────────────────────── */
+.reg {
+  font: 700 34px "Barlow Condensed", sans-serif;
+  letter-spacing: .06em;
+}
+
+/* ─── BAY INDICATORS ──────────────────────────────────────────────────────── */
+.bay { display: flex; gap: 8px; }
+.bay div {
+  flex: 1;
+  text-align: center;
+  border: 1px dashed rgba(255,255,255,.12);
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-size: 12px;
+  color: var(--mu);
+  font-family: Inter, Barlow, sans-serif;
+}
+.bay .act {
+  border: 1px solid var(--am);
+  color: var(--am);
+  background: rgba(245,158,11,.07);
+  box-shadow: 0 0 10px #F59E0B22;
+}
+
+/* ─── LANE (car animation) ────────────────────────────────────────────────── */
+.lane {
+  position: relative;
+  height: 76px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ln);
+  background:
+    repeating-linear-gradient(90deg, #0f1825 0 28px, #0c1420 28px 56px);
+}
+/* centre dashes */
+.lane::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0; right: 0;
+  height: 3px;
+  margin-top: -1.5px;
+  background: repeating-linear-gradient(90deg,
+    rgba(255,255,255,.18) 0 18px,
+    transparent 18px 36px
+  );
+}
+.pmp {
+  position: absolute;
+  right: 12px;
+  top: 6px;
+  font-size: 11px;
+  color: var(--am);
+  font-family: Inter, Barlow, sans-serif;
+  opacity: .8;
+}
+.car {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  width: 80px;
+  height: 36px;
+  border-radius: 12px 18px 10px 10px;
+  background: linear-gradient(160deg, #d1d9e6, #aab4c2);
+  transform: translateX(-110px);
+  transition: transform .9s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+  box-shadow: 0 4px 14px #0008;
+}
+.car:after {
+  content: "";
+  position: absolute;
+  left: 12px; right: 18px; top: 7px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #2f4a66, #1e2f42);
+}
+/* wheels */
+.car:before {
+  content: "";
+  position: absolute;
+  bottom: -4px; left: 10px; right: 10px;
+  height: 7px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg,
+    #1a2535 0 14px, transparent 14px 20px
+  );
+}
+.s-detected,
+.s-authed,
+.s-declined,
+.s-fuelling { transform: translateX(160px); }
+.s-fuelling { box-shadow: 0 0 28px #F59E0Baa, 0 4px 14px #0008; }
+.s-authed   { box-shadow: 0 0 22px #10B98199, 0 4px 14px #0008; }
+.s-settled  { transform: translateX(1000px); }
+.ring {
+  position: absolute;
+  left: 182px;
+  top: 8px;
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--am);
+  opacity: 0;
+}
+
+/* ─── ANIMATIONS ──────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .r-detected { animation: rp 1s ease-out 2; }
+  .badge { animation: pop .25s; }
+  .push { animation: slin .4s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .car { transition: none; }
+}
+@keyframes rp  { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes pop { from { transform: scale(.94); opacity: .4; } }
+@keyframes slin { from { transform: translateY(-16px); opacity: 0; } }
+
+/* ─── PHONE STATUS BAR ────────────────────────────────────────────────────── */
+.sb {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 22px 0;
+  font: 600 12px Inter, Barlow, sans-serif;
+  color: var(--fg);
+}
+.tsb {
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--mu);
+  font-size: 12px;
+  font-family: Inter, Barlow, sans-serif;
+}
+.hb {
+  width: 100px; height: 5px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.25);
+  margin: 6px auto 10px;
+}
+
+/* ─── NAV (tablet) ────────────────────────────────────────────────────────── */
+.nav {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ln);
+}
+.nav button {
+  border: 0;
+  background: none;
+  color: var(--mu);
+  padding: 7px 16px;
+  border-radius: 10px;
+  font: 600 14px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.nav .on { background: rgba(245,158,11,.12); color: var(--am); }
+.nav button:not(.on):hover { background: rgba(255,255,255,.05); color: var(--fg); }
+
+/* ─── BOTTOM TABS (phone) ─────────────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  border-top: 1px solid var(--ln);
+  padding: 8px 4px 4px;
+  background: rgba(14,20,32,.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.tabs button {
+  flex: 1;
+  background: none;
+  border: 0;
+  color: var(--mu);
+  font: 600 11px Inter, Barlow, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 6px 4px;
+  transition: color .15s;
+}
+.tabs .on { color: var(--am); }
+
+/* ─── AVATAR ──────────────────────────────────────────────────────────────── */
+.av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--am2), var(--am));
+  color: #080B10;
+  display: grid;
+  place-items: center;
+  font: 700 13px Inter, Barlow, sans-serif;
+  box-shadow: 0 0 12px #F59E0B44;
+}
+
+/* ─── E-TAG STICKER ───────────────────────────────────────────────────────── */
+.sticker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, var(--am2), #c77700);
+  color: #080B10;
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px #F59E0B44;
+}
+.sticker .bars {
+  width: 62px; height: 32px;
+  background: repeating-linear-gradient(
+    90deg, #0A0D12 0 2px, transparent 2px 4px,
+    #0A0D12 4px 5px, transparent 5px 8px
+  );
+  opacity: .7;
+}
+
+/* ─── SIMULATOR BAR ───────────────────────────────────────────────────────── */
+.sim {
+  position: sticky;
+  bottom: 0;
+  background: rgba(10, 16, 25, .95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--ln);
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+}
+.sim .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.sim button {
+  border: 1px solid var(--ln);
+  background: rgba(255,255,255,.04);
+  color: var(--fg);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font: 600 13px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.sim button:hover { border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.06); }
+.sim .pr {
+  background: linear-gradient(135deg, var(--am2), var(--am));
+  color: #080B10;
+  border-color: transparent;
+  font-weight: 700;
+  box-shadow: 0 4px 16px #F59E0B44;
+  flex: 1 1 220px;
+}
+.sim .pr:hover { filter: brightness(1.08); box-shadow: 0 6px 22px #F59E0B66; }
+
+/* webhook log */
+details { margin-top: 10px; }
+summary {
+  cursor: pointer;
+  color: var(--mu);
+  font-size: 12px;
+  font-family: Inter, Barlow, sans-serif;
+  user-select: none;
+}
+pre {
+  margin: 8px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  font: 12px/1.65 ui-monospace, Menlo, Consolas, monospace;
+  color: #4ade80;
+  white-space: pre-wrap;
+  background: #000;
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(74,222,128,.15);
+}
+
+/* timer */
+#tm {
+  font: 600 20px Orbitron, "Barlow Condensed", sans-serif;
+  color: var(--am);
+  text-shadow: 0 0 14px #F59E0B99;
+  margin-left: auto;
+  min-width: 80px;
+  text-align: right;
+}
+
+/* ─── PILOT / ROI TAB ─────────────────────────────────────────────────────── */
+#pil {
+  display: none;
+  width: min(1000px, 100%);
+  gap: 14px;
+  flex-direction: column;
+}
+main.k #pil { display: flex; }
+
+.kg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.kp {
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  padding: 16px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color .2s, box-shadow .2s;
+  animation: kp-in .5s ease both;
+}
+.kp:hover { border-color: rgba(245,158,11,.3); box-shadow: 0 0 20px rgba(245,158,11,.08); }
+@keyframes kp-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.kp:nth-child(1) { animation-delay: .05s; }
+.kp:nth-child(2) { animation-delay: .12s; }
+.kp:nth-child(3) { animation-delay: .19s; }
+.kp:nth-child(4) { animation-delay: .26s; }
+
+.kp .big {
+  font-family: Orbitron, "Barlow Condensed", sans-serif;
+  font-size: 34px;
+  color: var(--gr);
+  letter-spacing: .02em;
+  text-shadow: 0 0 18px rgba(16,185,129,.5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* extra ROI output cards */
+#x1, #x2, #x3, #x4 {
+  font-family: Orbitron, "Barlow Condensed", sans-serif;
+  font-size: 28px;
+  color: var(--tl);
+  text-shadow: 0 0 14px rgba(14,165,233,.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.gb {
+  display: flex;
+  height: 18px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.gb span { min-width: 3px; }
+.dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+.sl { display: block; margin-top: 12px; }
+.sl input {
+  width: 100%;
+  accent-color: var(--am);
+  height: 4px;
+  margin-top: 6px;
+}
+.sl input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: var(--ln);
+  border-radius: 2px;
+  border: none;
+  padding: 0;
+}
+.sl input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--am);
+  box-shadow: 0 0 8px #F59E0B55;
+  cursor: pointer;
+}
+.opt { display: flex; gap: 8px; flex-wrap: wrap; }
+.opt button {
+  flex: 1 1 150px;
+  border: 1px solid var(--ln);
+  background: rgba(255,255,255,.04);
+  color: var(--fg);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font: 600 13px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.opt .on { border-color: var(--am); background: rgba(245,158,11,.1); color: var(--am); }
+
+/* ─── RECEIPT MODAL ───────────────────────────────────────────────────────── */
+#sum {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(8,11,16,.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#sum .card { max-width: 560px; width: 100%; padding: 24px; }
+
+/* ─── INTRO SCREEN ────────────────────────────────────────────────────────── */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+  padding: 32px;
+  overflow: hidden;
+}
+#intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 800px 500px at 50% -100px, rgba(245,158,11,.18), transparent 70%),
+    radial-gradient(ellipse 600px 400px at 20% 80%,    rgba(14,165,233,.12), transparent 70%),
+    radial-gradient(ellipse 500px 300px at 80% 60%,    rgba(124,58,237,.1),  transparent 70%);
+  animation: aurora 14s ease-in-out infinite alternate;
+  z-index: -1;
+}
+.intro-logo {
+  font-size: 80px;
+  line-height: 1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  animation: logo-in 1s cubic-bezier(.2,.8,.2,1) both;
+}
+.intro-logo i.ibar {
+  width: 26px;
+  height: 60px;
+  background: linear-gradient(160deg, var(--am2), var(--am));
+  transform: skewX(-14deg);
+  box-shadow: 0 0 32px #F59E0B77;
+}
+@keyframes logo-in {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #intro .ibar { animation: drv .8s cubic-bezier(.2,.8,.2,1); }
+}
+@keyframes drv { from { transform: translateX(-80px) skewX(-14deg); opacity: 0; } }
+
+.intro-tag {
+  font-size: 20px;
+  color: var(--mu);
+  font-family: Inter, Barlow, sans-serif;
+  font-weight: 400;
+  letter-spacing: .01em;
+}
+.intro-headline {
+  font-size: 34px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  animation: stat-in .7s .15s ease both;
+}
+
+.intro-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  max-width: 520px;
+}
+.intro-stat {
+  background: rgba(255,255,255,.05);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  padding: 14px 20px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  min-width: 110px;
+  opacity: 0;
+  animation: stat-in .6s ease forwards;
+}
+.intro-stat .n {
+  font: 700 32px "Barlow Condensed", sans-serif;
+  color: var(--am);
+  display: block;
+  text-shadow: 0 0 20px #F59E0B66;
+}
+.intro-stat .l {
+  font: 400 12px Inter, Barlow, sans-serif;
+  color: var(--mu);
+  display: block;
+  margin-top: 2px;
+}
+.intro-stat:nth-child(1) { animation-delay: .4s; }
+.intro-stat:nth-child(2) { animation-delay: .6s; }
+.intro-stat:nth-child(3) { animation-delay: .8s; }
+.intro-stat:nth-child(4) { animation-delay: 1.0s; }
+.intro-stat:nth-child(5) { animation-delay: 1.2s; }
+@keyframes stat-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.intro-pilot {
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  padding: 14px 20px;
+  max-width: 400px;
+  font-size: 13px;
+  color: var(--mu);
+  font-family: Inter, Barlow, sans-serif;
+  opacity: 0;
+  animation: stat-in .6s 1.4s ease forwards;
+}
+.intro-pilot b { color: var(--fg); }
+
+.intro-cta {
+  opacity: 0;
+  animation: stat-in .6s 1.6s ease forwards;
+}
+.intro-cta button {
+  border: 0;
+  border-radius: 999px;
+  padding: 16px 44px;
+  font: 700 20px "Barlow Condensed", sans-serif;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--am2), var(--am));
+  color: #080B10;
+  box-shadow: 0 6px 28px #F59E0B55;
+  letter-spacing: .03em;
+  transition: transform .15s, box-shadow .15s, filter .15s;
+}
+.intro-cta button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 36px #F59E0B77;
+  filter: brightness(1.06);
+}
+
+.intro-fine {
+  font: 400 12px Inter, Barlow, sans-serif;
+  color: rgba(122,142,168,.6);
+  opacity: 0;
+  animation: stat-in .5s 1.8s ease forwards;
+}
+
+/* ─── MOBILE ──────────────────────────────────────────────────────────────── */
+@media (max-width: 680px) {
+  header { padding: 14px 16px; }
+  .logo { font-size: 28px; }
+  main { padding: 16px 10px 24px; gap: 18px; }
+  .phone { width: 100%; max-width: 360px; transform: none; }
+  .phw:hover .phone { transform: none; }
+  .sim button:not(.pr) { font-size: 12px; padding: 8px 10px; }
+  .intro-logo { font-size: 60px; }
+  .intro-headline { font-size: 26px; }
+  .intro-stat .n { font-size: 26px; }
+}
+</style></head><body>
+
+<!-- ═══ INTRO SCREEN ═════════════════════════════════════════════════════════ -->
+<div id="intro">
+  <div class="intro-logo h"><i class="ibar" style="width:26px;height:60px"></i>Shesha</div>
+  <div class="intro-headline">never wait at the pump again</div>
+  <div class="intro-tag">your tag does the talking. you just drive.</div>
+
+  <div class="intro-stats">
+    <div class="intro-stat"><span class="n">388+</span><span class="l">motorists surveyed</span></div>
+    <div class="intro-stat"><span class="n">91%</span><span class="l">would use a Fast Lane</span></div>
+    <div class="intro-stat"><span class="n">82%</span><span class="l">hit a payment delay</span></div>
+    <div class="intro-stat"><span class="n">67%</span><span class="l">feel unsafe paying at night</span></div>
+    <div class="intro-stat"><span class="n">3–5m</span><span class="l">saved per stop</span></div>
+  </div>
+
+  <div class="intro-pilot"><b>Engen South Africa, KZN pilot</b><br>4 weeks, 400+ drivers. Shesha Fast Lane against conventional lanes, peak and off-peak.</div>
+
+  <div class="intro-cta"><button onclick="hideIntro()">drive in →</button></div>
+  <div class="intro-fine">Shesha Technologies (Pty) Ltd &nbsp;·&nbsp; sheshatag.co.za</div>
+</div>
+
+<!-- ═══ HEADER ════════════════════════════════════════════════════════════════ -->
+<header>
+  <div>
+    <div class="logo h"><i></i>Shesha</div>
+    <div class="sub">Never wait at the pump again. &nbsp;Pilot demo for Engen South Africa: 4 weeks in KZN, 400+ drivers.</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <div id="live-pill"><span class="dot-pulse"></span>live demo</div>
+    <div class="sw" id="sw"></div>
+    <button class="ib" onclick="document.getElementById('intro').style.display='flex'">Intro</button>
+  </div>
+</header>
+
+<!-- ═══ STATS BAR ═════════════════════════════════════════════════════════════ -->
+<div class="stats">
+  <span><b>388+</b>motorists surveyed</span>
+  <span><b>67%</b>feel unsafe paying at night</span>
+  <span><b>82%</b>hit a payment delay</span>
+  <span><b>91%</b>would use a faster lane</span>
+  <span><b>3 to 5 min</b>saved per stop, across 714M stops a year</span>
+</div>
+<div id="cp" class="stats" style="color:var(--fg);font-size:15px"></div>
+
+<!-- ═══ MAIN ══════════════════════════════════════════════════════════════════ -->
+<main id="m">
+
+  <!-- PHONE -->
+  <div class="phw">
+    <p class="cap">Driver app</p>
+    <div class="phone">
+      <div class="isl"></div>
+      <div class="sb">
+        <span class="clk">09:41</span>
+        <span style="display:flex;gap:6px;align-items:center">
+          <svg class="wf" width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4 6.8a6 6 0 0 1 8 0"/><path d="M6.4 9.2a2.6 2.6 0 0 1 3.2 0"/></svg>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="1" y="1" width="19" height="10" rx="3" stroke="currentColor"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+        </span>
+      </div>
+      <div class="pad" id="ph"></div>
+      <div class="tabs" id="pt"></div>
+      <div class="hb"></div>
+    </div>
+  </div>
+
+  <!-- TABLET -->
+  <div class="tabw">
+    <p class="cap">Engen VIP Fast Lane tablet</p>
+    <div class="tab">
+      <div class="sb tsb">
+        <span class="clk">09:41</span>
+        <span>Engen Demo Station, Lane A. LTE backup ready</span>
+        <svg class="wf" width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4 6.8a6 6 0 0 1 8 0"/><path d="M6.4 9.2a2.6 2.6 0 0 1 3.2 0"/></svg>
+      </div>
+      <div class="lane">
+        <span class="pmp">Pump 1 e-tag reader</span>
+        <div class="ring" id="rg"></div>
+        <div class="car" id="car"></div>
+      </div>
+      <div id="tb" style="display:flex;flex-direction:column;flex:1"></div>
+    </div>
+  </div>
+
+  <!-- PILOT ROI -->
+  <section id="pil"></section>
+
+</main>
+
+<!-- ═══ SIMULATOR BAR ═════════════════════════════════════════════════════════ -->
+<div class="sim">
+  <div class="btns">
+    <button class="pr" onclick="sim('scan')">Simulate car pull-in / e-tag scan</button>
+    <button onclick="sim('ok')">Simulate approved fill-up</button>
+    <button onclick="sim('part')">Simulate Fill Tank partial capture</button>
+    <button onclick="sim('dec')">Simulate declined pre-auth</button>
+    <button onclick="sim('qr')">QR backup scan</button>
+    <button onclick="sim('mm')">Simulate plate mismatch</button>
+    <button onclick="sim('top')">Simulate hold top-up</button>
+    <button onclick="sim('reset')">Reset</button>
+    <label class="tg sm"><input type="checkbox" onchange="OFF=this.checked;draw()">Signal lost</label>
+    <label class="tg sm"><input type="checkbox" onchange="SND=this.checked;beep(880,.1)">Sound</label>
+    <span id="tm" class="h" style="font-size:22px;color:var(--am);margin-left:auto">0.0s</span>
+  </div>
+  <details open>
+    <summary>Webhook and security log (no card data ever leaves the bank)</summary>
+    <pre id="lg"></pre>
+  </details>
+</div>
+
+<!-- ═══ JAVASCRIPT — untouched except hideIntro auto-demo addition ════════════ -->
+<script>
+var PR={"Unleaded 95":22.85,"Unleaded 93":22.40,"Diesel 50ppm":21.10},REG="ND 458-921",CAR="VW Polo GTI",TAG="SH-8841";
+var S,tk,tos=[],lg=[],view="p",PT="h",TT="l",SND=false,OFF=false,RUNS=[],Q=2,QU=["CA 213-774","GP 908-112"],HIST=[];
+function hideIntro(){document.getElementById("intro").style.display="none";beep(880,.12);var p=document.getElementById("live-pill");if(p)p.style.display="flex";setTimeout(function(){sim('ok')},3000)}
+function tagHTML(){return '<div class="sticker"><div><b class="h" style="font-size:22px">Shesha</b><div style="font-size:12px">E-tag '+TAG+'</div></div><div class="bars"></div></div>'}
+function hdr(){return '<div class="row"><b class="h" style="font-size:22px">Shesha</b><span class="av">LM</span></div>'}
+function actv(){return '<b>Activity</b>'+(HIST.length?HIST.map(function(x){return '<div class="card"><div class="row"><b>Engen Fast Lane, Pump 1</b><b>'+R(x.a)+'</b></div><div class="sm">Today, '+x.g+', '+x.l.toFixed(2)+' L, VAT '+R(x.a*15/115)+'</div></div>'}).join(''):'<div class="card sm">No fills yet. Run a simulation and your receipts will show here.</div>')}
+function acct(){return '<b>Account</b>'+tagHTML()+'<div class="card"><div class="row"><span>Vehicle</span><b>'+REG+'</b></div><div class="sm">'+CAR+'</div></div><div class="card"><div class="row"><span>Pay from</span><b>Cheque 4417</b></div><div class="sm">Open Banking consent active. No card stored on the phone.</div></div><div class="card"><div class="row"><span>Fuel grade</span><b>'+S.grade+'</b></div><div class="row"><span>Fill Tank hold</span><b>R1,200</b></div><div class="row"><span>Fast Lane auto-pay</span><b style="color:var(--gr)">'+(S.auto?"On":"Off")+'</b></div></div>'}
+function navH(){return '<div class="nav"><button class="'+(TT=="l"?"on":"")+'" onclick="TT=\'l\';draw()">Lane</button><button class="'+(TT=="s"?"on":"")+'" onclick="TT=\'s\';draw()">Shift</button></div>'}
+function shift(){var t=0,l=0;HIST.forEach(function(x){t+=x.a;l+=x.l});var av=RUNS.length?(RUNS.reduce(function(a,b){return a+b})/RUNS.length).toFixed(1)+'s':'none yet';return '<div class="pad"><b class="h" style="font-size:20px">Shift reconciliation</b>'+[["Fast Lane fills",HIST.length],["Litres dispensed",l.toFixed(2)+" L"],["Captured via Shesha",R(t)],["VAT included (15%)",R(t*15/115)],["Average lane time",av],["Waiting for offline sync",OFF?"1 payment":"None"],["Pump meter vs captured","R0.00 difference"]].map(function(x){return '<div class="card row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+'<div class="sm">Run fills in the simulator and this updates.</div></div>'}
+function tabsH(){return [["h","Home","<path d='M3 11l9-7 9 7v9H3z'/>"],["a","Activity","<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>"],["c","Account","<circle cx='12' cy='8' r='4'/><path d='M4 21c1-5 15-5 16 0'/>"]].map(function(t){return '<button class="'+(PT==t[0]?"on":"")+'" onclick="PT=\''+t[0]+'\';draw()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+t[2]+'</svg>'+t[1]+'</button>'}).join('')}
+function beep(f,d){if(!SND)return;try{var c=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)()),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}}
+function clk(){var t=new Date().toLocaleTimeString("en-ZA",{hour:"2-digit",minute:"2-digit",hour12:false});document.querySelectorAll(".clk").forEach(function(e){e.textContent=t})}clk();setInterval(clk,1000);
+function blockV(){if(S.st!="authed")return;S.st="declined";S.blk=true;S.t1=Date.now();log("attendant flagged plate mismatch: pump 1 locked, hold released, incident logged");draw()}
+function topUp(){if(S.st!="fuelling"||S.tp!=1)return;S.ex=200;S.tp=2;log("POST /open-banking/preauth/increment +R200 approved, hold now "+R(cap()));S.st="authed";start()}
+function PN(){var m={detected:"Tag read at Engen Fast Lane, Pump 1",authed:R(cap())+" held. Pump 1 unlocked, keep your window up",declined:S.blk?"Pump blocked: plate mismatch flagged":"Pre-auth declined. Please use a standard pump",settled:"Paid "+R(amt())+". "+R(cap()-amt())+" released. Receipt sent"};return m[S.st]||""}
+function hist(){if(!HIST.length)return '<div class="card sm">Recent fills appear here with VAT invoices.</div>';var t=0;HIST.forEach(function(x){t+=x.a});return '<div class="card"><div class="row"><b>Recent fills</b><span class="sm">This session: '+R(t)+'</span></div>'+HIST.slice(0,3).map(function(x){return '<div class="row sm" style="margin-top:5px"><span>'+x.g+', '+x.l.toFixed(1)+' L</span><span>'+R(x.a)+', VAT '+R(x.a*15/115)+'</span></div>'}).join('')+'</div>'}
+var CP={idle:"Ready. Press any simulator button to start a refuel cycle.",detected:"E-tag read at the lane entrance. No card, no window down.",authed:"Funds are held before a drop is poured. Pump 1 is unlocked.",declined:"No guaranteed funds, no fuel. The driver is sent to a standard pump.",fuelling:"Live pour. The driver stays in the car with the window up.",settled:"Exact amount captured, unused hold released, VAT receipt sent."};
+setInterval(function(){var e=S.t0?((S.t1||Date.now())-S.t0)/1000:0,t=document.getElementById("tm");if(t)t.textContent=e.toFixed(1)+"s, window up"},100);
+function pilot(){
+ function pair(t,a,b){return '<div class="card"><b>'+t+'</b>'+[["Standard lane",b,"var(--rd)"],["Shesha Fast Lane",a,"var(--gr)"]].map(function(x){return '<div class="row sm" style="margin-top:7px"><span>'+x[0]+'</span><b style="color:var(--fg)">'+Math.floor(x[1]/60)+'m '+(x[1]%60)+'s</b></div><div class="bar"><b style="width:'+x[1]/3.2+'%;background:'+x[2]+'"></b></div>'}).join('')+'</div>'}
+ var f=RUNS.length?Math.min.apply(null,RUNS).toFixed(1)+'s':'none yet';
+ return '<div class="sm">Sample figures, replaced by real timings from the 4-week KZN pilot.</div>'+pair('Average time at the pump, peak',41,312)+pair('Average time at the pump, off-peak',33,185)+'<div class="card"><b>This demo session</b><div class="sm">Fills completed: '+RUNS.length+'. Fastest start to drive-off: '+f+'.</div></div><div class="card"><b>What Engen gets</b><div class="sm">More cars through each pump at peak, no offline POS stalls, no card handling at the pump, one reconciled settlement per shift.</div></div><div class="card"><b>What is real today</b><div class="sm">Driver app, Open Banking hold and capture, VAT receipts, attendant tablet, reconciliation.</div><b style="display:block;margin-top:8px">Arriving in the pilot phase</b><div class="sm">Low-power e-tag reader at the lane entrance and the pump unlock relay.</div></div>'}
+var ROI={v:650,a:25,p:600,w:0},QW=[135,420,900],WN=['Standard weekday commute','Month-end rush','N2/N3 holiday peak'],WK=[[380,190,60],[372,165,150],[385,150,280],[378,140,410]];
+function ms(s){s=Math.round(s);return Math.floor(s/60)+'m '+(s%60<10?'0':'')+(s%60)+'s'}
+function Rk(n){return 'R'+Math.round(n).toLocaleString('en-ZA')}
+function mdl(){var q=QW[ROI.w],ct=q+255,st=140,ad=ROI.a/100,ret=ROI.v*0.35*(q/900*0.2)*Math.min(1,ad*2);return{q:q,ct:ct,st:st,sv:ct-st,fa:(1-st/ct)*100,tp:(375/260-1)*100,hr:ROI.v*ad*(ct-st)*30/3600,cr:ret*30,rv:ret*30*ROI.p,dl:ROI.v*ad*0.82*30}}
+function calc(){var m=mdl(),T=function(i,v){var e=document.getElementById(i);if(e)e.textContent=v},N=function(n){return Math.round(n).toLocaleString('en-ZA')};T('o_v',ROI.v.toLocaleString('en-ZA')+' cars/day');T('o_a',ROI.a+'%');T('o_p',Rk(ROI.p));T('k1',ms(m.sv));T('k1b','Conventional '+ms(m.ct)+' vs Shesha '+ms(m.st)+', '+m.fa.toFixed(0)+'% faster');T('k2','+'+m.tp.toFixed(0)+'%');T('x1',N(m.hr)+' h');T('x2',N(m.cr));T('x3',Rk(m.rv));T('x4',N(m.dl))}
+function sl(id,lab,min,max,step){return '<label class="sl"><span class="row"><span>'+lab+'</span><b id="o_'+id+'"></b></span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+ROI[id]+'" oninput="ROI.'+id+'=+this.value;calc()"></label>'}
+function gb(n,it,mx){var t=0;it.forEach(function(x){t+=x[1]});return '<div class="card"><div class="row"><b>'+n+'</b><b>'+ms(t)+'</b></div><div class="gb" style="width:'+t/mx*100+'%">'+it.filter(function(x){return x[1]>0}).map(function(x){return '<span title="'+x[0]+'" style="flex:'+x[1]+';background:'+x[2]+'"></span>'}).join('')+'</div>'+it.map(function(x){return '<div class="row sm"><span><i class="dot" style="background:'+x[2]+'"></i>'+x[0]+'</span><span>'+ms(x[1])+'</span></div>'}).join('')+'</div>'}
+function pilot(){var m=mdl(),q=m.q,hs=0;HIST.forEach(function(x){hs+=x.a});
+ var live=RUNS.length?'Last live fill: '+RUNS[RUNS.length-1].toFixed(1)+'s start to drive-off at demo speed. '+HIST.length+' fills, '+R(hs)+' captured this session.':'Run a refuel in the simulator and its result is synced here.';
+ return '<div class="card" style="border-color:var(--gr)"><span class="sm">Synced with the live demo</span><div>'+live+'</div></div>'+
+ '<div class="row"><b class="h" style="font-size:24px">Engen KZN pilot: ROI and queue speed</b><button class="btn" style="padding:9px 14px;font-size:16px" onclick="showSum()">Export Pilot Summary</button></div>'+
+ '<div class="kg"><div class="kp"><div class="sm">Time saved per vehicle</div><div class="big" id="k1"></div><div class="sm" id="k1b"></div></div><div class="kp"><div class="sm">Peak throughput gain per pump</div><div class="big" id="k2"></div><div class="sm">More vehicles served per hour</div></div><div class="kp"><div class="sm">Drive-offs and skimming risk</div><div class="big">0</div><div class="sm">100% upfront Open Banking pre-auth</div></div><div class="kp"><div class="sm">Driver demand signal</div><div class="big">91%</div><div class="sm">of 388 motorists would choose a Fast Lane station</div></div></div>'+
+ '<div class="card"><b class="h" style="font-size:20px">What-if simulator</b>'+sl('v','Daily vehicles',200,1500,50)+sl('a','Fast Lane adoption',10,45,1)+sl('p','Average spend per fill-up',350,1200,10)+'<div class="opt" style="margin-top:12px">'+WN.map(function(n,i){return '<button class="'+(ROI.w==i?'on':'')+'" onclick="ROI.w='+i+';rr()">'+n+'</button>'}).join('')+'</div><div class="kg" style="margin-top:12px">'+[['x1','Queue hours eliminated per month'],['x2','Extra peak-hour vehicles retained per month'],['x3','Incremental fuel revenue retained per month'],['x4','Payment delays avoided per month']].map(function(x){return '<div class="kp"><div class="sm">'+x[1]+'</div><div class="big" id="'+x[0]+'"></div></div>'}).join('')+'</div></div>'+
+ '<b class="h" style="font-size:20px">One refuel stop, side by side</b>'+gb('Conventional lane',[['Queue wait',q,'#64748b'],['Window down and order',30,'#475569'],['Fuel dispensing',135,'#334155'],['POS wait, signal timeout, PIN',90,'#EF4444']],m.ct)+gb('Shesha VIP Fast Lane',[['Queue wait',0,'#64748b'],['E-tag scan and pre-auth lock',2,'#10B981'],['Fuel dispensing',135,'#334155'],['Background settlement',3,'#34d399']],m.ct)+
+ '<div class="card"><b class="h" style="font-size:20px">4-week pilot tracker</b><div class="sm">Projected figures, replaced with real data as the pilot runs. Grey is the conventional lane, green is Shesha.</div>'+WK.map(function(w,i){return '<div class="row sm" style="margin-top:8px"><span>Week '+(i+1)+', '+w[2]+' active drivers</span><span>'+ms(w[0])+' vs '+ms(w[1])+'</span></div><div class="bar"><b style="width:'+w[0]/4+'%;background:#64748b"></b></div><div class="bar" style="margin-top:3px"><b style="width:'+w[1]/4+'%;background:var(--gr)"></b></div>'}).join('')+'</div>'+
+ '<div class="card"><b class="h" style="font-size:20px">SA motorist survey (n = 388)</b>'+[['Feel unsafe rolling down a window to pay at night',67],['Have had a payment or POS delay at the pump',82],['Would choose a station with a Fast Lane',91]].map(function(x){return '<div class="row sm" style="margin-top:8px"><span>'+x[0]+'</span><b>'+x[1]+'%</b></div><div class="bar"><b style="width:'+x[1]+'%;background:var(--am)"></b></div>'}).join('')+'</div>'+
+ '<details class="sm"><summary>Model assumptions</summary>Conventional lane: window and order 30s, dispensing 2m 15s, POS wait 1m 30s, queue 2m 15s standard, 7m month-end, 15m holiday. Fast Lane: 2s tag scan, 2m 15s dispensing, 3s settlement. Throughput adds 120s of pull-in and pull-out per car. Peak hours carry 35% of daily volume. Abandonment is 20% at a 15-minute queue, scaled by queue length. Retained share is twice the adoption rate, capped at 100%. Payment delays use the 82% survey rate. 30 days a month. Replace with pilot data.</details>'}
+function rr(){var e=document.getElementById('pil');e.innerHTML=pilot();calc()}
+function rrp(){var e=document.getElementById('pil');if(e.contains(document.activeElement)&&document.activeElement!==e)return;e.innerHTML=pilot();calc()}
+function showSum(){var m=mdl(),N=function(n){return Math.round(n).toLocaleString('en-ZA')},d=document.createElement('div');d.id='sum';d.innerHTML='<div class="card"><b class="h" style="font-size:26px">Shesha Fast Lane: pilot summary</b><div class="sm">'+WN[ROI.w]+', '+ROI.v+' cars/day, '+ROI.a+'% adoption, '+Rk(ROI.p)+' per fill</div><p>Each vehicle saves '+ms(m.sv)+' ('+m.fa.toFixed(0)+'% faster). Pump throughput rises about '+m.tp.toFixed(0)+'%.</p><p>Per month: '+N(m.hr)+' queue hours eliminated, '+N(m.cr)+' extra vehicles retained, '+Rk(m.rv)+' fuel revenue retained, '+N(m.dl)+' payment delays avoided.</p><div class="sm">Modelled estimates from stated assumptions, to be replaced by 4-week KZN pilot data.</div><button class="btn" style="margin-top:12px;width:100%">Close</button></div>';document.body.appendChild(d);d.querySelector('button').onclick=function(){d.remove()}}
+function init(){clearInterval(tk);tos.forEach(clearTimeout);tos=[];S={st:"idle",grade:"Unleaded 95",opt:500,cust:400,auto:true,L:0,stop:0,decl:false,run:false,src:"e-tag",t0:0,t1:0,blk:false,mm:false,at:0,tp:0,ex:0}}
+init();
+function R(n){return "R"+n.toFixed(2)}
+function cap(){var c=S.opt=="fill"?1200:S.opt=="cust"?(+S.cust||0):S.opt;return (OFF?Math.min(c,500):c)+S.ex}
+function amt(){return S.L*PR[S.grade]}
+function log(m){lg.push(new Date().toLocaleTimeString("en-ZA",{hour12:false})+"  "+m);draw()}
+function later(f,ms){tos.push(setTimeout(f,ms))}
+function scan(){
+ if(S.st!="idle")return;S.st="detected";S.L=0;S.t0=Date.now();S.t1=0;beep(880,.12);
+ if(S.src=="qr")log("QR backup scanned, session token "+TAG+" bound to pump 1");
+ else{log("UHF e-tag handshake pump 1: low-power challenge sent");log("e-tag #"+TAG+" responded, rolling code valid, plate "+REG)}
+ log("encrypted token check passed, driver wallet matched");
+ if(S.auto)later(pre,1000);draw()}
+function pre(){
+ if(S.st!="detected")return;
+ if(OFF)log("signal lost: tag checked against signed offline cache, hold capped at R500");log((OFF?"[queued] ":"")+"POST /open-banking/preauth hold="+R(cap())+" grade="+S.grade+" rail=tokenised");
+ if(S.decl){S.st="declined";S.t1=Date.now();beep(220,.4);log("bank response: INSUFFICIENT_FUNDS, pump 1 stays locked, 0.00 L dispensed");draw();return}
+ S.st="authed";beep(1320,.2);log("pre-auth approved, "+R(cap())+" locked before first drop, ref SH-PA-30417");log("pump 1 unlock signal sent");
+ if(S.mm)later(blockV,1500);if(S.run)later(start,800);draw()}
+function start(){
+ if(S.st!="authed")return;S.st="fuelling";log("nozzle lifted, dispensing at "+R(PR[S.grade])+"/L");
+ var lim=S.stop||cap();
+ tk=setInterval(function(){S.L+=0.9;if(amt()>=lim){S.L=lim/PR[S.grade];if(!S.stop&&S.opt!="fill"&&!S.tp&&(!S.run||S.at)){S.tp=1;clearInterval(tk);log("hold limit reached, pump paused, top-up offered to driver");if(S.at)later(topUp,1800);draw();return}stop();return}draw()},90);draw()}
+function stop(){
+ clearInterval(tk);if(S.st!="fuelling")return;S.st="settled";S.t1=Date.now();beep(660,.25);RUNS.push((S.t1-S.t0)/1000);HIST.unshift({a:amt(),l:S.L,g:S.grade});
+ var a=amt(),h=cap();log("nozzle off at "+S.L.toFixed(2)+" L, "+R(a));
+ log("settlement payload "+JSON.stringify({ref:"SH-PA-30417",captured:+a.toFixed(2),released:+(h-a).toFixed(2),vat:+(a*15/115).toFixed(2),card_data:null}));
+ log("lane 1 cleared, VAT receipt SH-INV-0412 sent to driver");draw()}
+function sim(k){PT="h";TT="l";
+ if(k=="reset"){init();lg=[];Q=2;HIST=[];RUNS=[];draw();return}
+ init();lg=[];
+ if(k=="ok"){S.run=true;if(S.opt=="fill")S.stop=640}
+ if(k=="part"){S.opt="fill";S.run=true;S.stop=640}
+ if(k=="dec"){S.decl=true}
+ if(k=="qr")S.src="qr";if(k=="mm"){S.mm=true;S.run=false}if(k=="top"){S.opt=300;S.run=true;S.at=1}
+ draw();scan()}
+function nxt(){if((S.st=="settled"||S.st=="declined")&&Q>0)Q--;init();draw()}
+function setO(o){S.opt=o;draw()}
+function dis(){return S.st!="idle"?" disabled":""}
+function phone(){if(PT=="a")return hdr()+actv();if(PT=="c")return hdr()+acct();
+ var T=["Idle, ready for Fast Lane","Detected at Engen VIP Fast Lane (Pump 1)","Pre-auth approved, funds held before first drop","Refuelling in progress","Payment settled, drive off"];
+ var i={idle:0,detected:1,declined:1,authed:2,fuelling:3,settled:4}[S.st];
+ var h=(PN()?'<div class="card push" style="border-color:var(--am)"><div class="sm">Lock screen notification, Shesha, now</div>'+PN()+'</div>':'')+'<div class="row"><b class="h" style="font-size:22px">Shesha</b><span class="av">LM</span></div><ul class="trk">'+T.map(function(t,j){return '<li class="'+(S.st=="declined"&&j==1?"bad":j<i?"dn":j==i?"nw":"")+'">'+t+'</li>'}).join("")+'</ul>';
+ if(S.st=="idle"){
+  h+=tagHTML()+'<div class="card"><div class="reg">'+REG+'</div><div class="sm">'+CAR+', e-tag #'+TAG+'</div><div class="sm" style="margin-top:4px">Pay from: Cheque account 4417, linked by Open Banking. No bank card needed.</div></div>'+
+  '<select aria-label="Fuel grade" onchange="S.grade=this.value;draw()">'+Object.keys(PR).map(function(g){return '<option'+(g==S.grade?" selected":"")+'>'+g+'</option>'}).join("")+'</select>'+
+  '<div class="chips">'+[300,500,800].map(function(v){return '<button class="'+(S.opt==v?"sel":"")+'" onclick="setO('+v+')">R'+v+'</button>'}).join("")+'<button class="'+(S.opt=="cust"?"sel":"")+'" onclick="setO(\'cust\')">Custom</button><button class="'+(S.opt=="fill"?"sel":"")+'" style="flex-basis:100%" onclick="setO(\'fill\')">Fill Tank (holds R1,200)</button></div>'+
+  (S.opt=="cust"?'<input type="number" min="50" max="1200" value="'+S.cust+'" aria-label="Custom amount in rand" oninput="S.cust=this.value">':'')+
+  '<label class="tg"><input type="checkbox"'+(S.auto?" checked":"")+' onchange="S.auto=this.checked;draw()">VIP Fast Lane auto-pay active</label>'+hist();
+ }else if(S.st=="detected"){
+  h+='<div class="card">Pre-authorising '+R(cap())+(S.opt=="fill"?" (Fill Tank)":"")+' for '+S.grade+'.</div>'+(S.auto?'<div class="sm">Auto-pay is on, no action needed.</div>':'<button class="btn" onclick="pre()">Approve pre-auth</button>');
+ }else if(S.st=="declined"){
+  h+='<div class="badge r">'+(S.blk?"Pump blocked":"Pre-auth declined")+'</div><div class="sm">'+(S.blk?"The attendant flagged a plate mismatch. Your hold was released and nothing was charged. Contact Shesha support if this was a mistake.":"No fuel was dispensed and you were not charged. Please use a standard pump.")+'</div><button class="btn o" onclick="nxt()">Back to start</button>';
+ }else if(S.st=="authed"){
+  h+='<div class="badge g">'+R(cap())+' held</div><div class="sm">Pump 1 is unlocked. Keep your window up and stay secure.</div>';
+ }else if(S.st=="fuelling"){
+  h+='<div class="meter"><div class="big">'+S.L.toFixed(2)+' L</div><div class="big" style="font-size:34px">'+R(amt())+'</div></div><div class="bar"><b style="width:'+Math.min(100,amt()/cap()*100)+'%"></b></div><div class="sm">Keep your window up and stay secure.</div>'+(S.tp==1?'<div class="card"><b>Hold limit reached</b><div class="sm">Pump paused. Add R200 to keep going?</div><div class="row" style="margin-top:8px"><button class="btn" onclick="topUp()">Top up R200</button><button class="btn o" onclick="stop()">Finish here</button></div></div>':'');
+ }else{
+  var a=amt();h+='<div class="card"><div class="row"><span>'+S.grade+'</span><b>'+S.L.toFixed(2)+' L</b></div><div class="row"><span>Charged</span><b>'+R(a)+'</b></div><div class="row"><span>VAT included (15%)</span><b>'+R(a*15/115)+'</b></div><div class="row" style="color:var(--gr)"><span>Released to you</span><b>'+R(cap()-a)+'</b></div></div><button class="btn o" onclick="nxt()">Done</button>';
+ }
+ return h}
+function tablet(){if(TT=="s")return navH()+shift();
+ var h=navH()+'<div class="row" style="padding:12px 16px;border-bottom:1px solid var(--ln)"><b class="h" style="font-size:22px">Engen VIP Fast Lane, Pump 1</b><span class="sm">'+R(PR[S.grade])+'/L'+(OFF?' · offline mode, R500 cap':'')+'</span></div><div class="pad"><div class="bay"><div'+(S.st=="idle"?"":' class="act"')+'>Pump 1 Fast Lane</div><div>Pump 2 standard</div><div>Pump 3 standard</div></div><div class="sm">Fast lane queue: '+(Q?QU.slice(0,Q).join(", ")+' waiting':'empty')+'</div>';
+ if(S.st=="idle")h+='<div class="card" style="text-align:center;padding:30px"><b>Lane clear</b><div class="sm">'+(Q?QU[0]+' is next up, e-tag in range.':'Waiting for the next e-tag.')+'</div></div>';
+ else{
+  h+='<div class="card"><div class="sm">Order incoming, no window roll-down needed</div><div class="reg">'+REG+'</div><div>'+CAR+', e-tag #'+TAG+'</div><div style="margin-top:6px"><b>'+S.grade+' · Pre-Authorized up to '+R(cap())+'</b></div></div>';
+  if(S.st=="detected")h+='<div class="badge a">CHECKING PRE-AUTH</div>';
+  if(S.st=="declined")h+=(S.blk?'<div class="badge r">PLATE MISMATCH · PUMP LOCKED</div><div class="sm">Hold released. Incident logged for the station manager.</div>':'<div class="badge r">PRE-AUTH DECLINED · REDIRECT DRIVER TO STANDARD PUMP</div><div class="sm">Pump stays locked. 0.00 L dispensed.</div>')+'<button class="btn o" onclick="nxt()">Clear lane</button>';
+  if(S.st=="authed")h+='<div class="badge g">PRE-AUTH VERIFIED · UNLOCK PUMP</div><button class="btn g" onclick="start()">Start dispensing</button><button class="btn o" onclick="blockV()">Plate does not match, block pump</button>';
+  if(S.st=="fuelling")h+='<div class="meter"><div class="big">'+S.L.toFixed(2)+' L</div><div class="sm">'+R(amt())+' of '+R(cap())+(S.tp==1?' · paused, waiting for driver top-up':'')+'</div></div><div class="bar"><b style="width:'+Math.min(100,amt()/cap()*100)+'%"></b></div><button class="btn" onclick="stop()">Stop and hang up nozzle</button>';
+  if(S.st=="settled")h+='<div class="badge g">SETTLED '+R(amt())+'</div><div class="sm">'+S.L.toFixed(2)+' L. Captured '+R(amt())+', released '+R(cap()-amt())+' to the driver.</div><button class="btn" onclick="nxt()">Lane clear, next car</button>';
+ }
+ return h+'</div>'}
+function draw(){
+ document.getElementById("ph").innerHTML=phone();document.getElementById("tb").innerHTML=tablet();
+ document.getElementById("m").className=view=="p"?"":view;
+ document.getElementById("sw").innerHTML=[["p","Presenter"],["d","Driver"],["a","Attendant"],["k","Pilot ROI"]].map(function(v){return '<button class="'+(v[0]==view?"on":"")+'" onclick="view=\''+v[0]+'\';draw()">'+v[1]+'</button>'}).join("");
+ var l=document.getElementById("lg");l.textContent=lg.length?lg.join("\n"):"Press a simulator button to start a refuel cycle.";l.scrollTop=l.scrollHeight;document.getElementById("cp").textContent=CP[S.st]+(OFF?" Signal is down, so the tag is checked against a signed offline cache.":"");rrp();document.getElementById("car").className="car s-"+S.st;document.getElementById("rg").className="ring r-"+S.st;document.getElementById("pt").innerHTML=tabsH();document.querySelectorAll(".wf").forEach(function(e){e.style.opacity=OFF?.25:1})}
+draw();
+</script></body></html>
