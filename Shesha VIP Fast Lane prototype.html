@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Shesha VIP Fast Lane prototype</title>
 <meta name="claude:search" content="Interactive pitch prototype of Shesha, South Africa's fuel fast lane. Three synchronized views: driver mobile app, Engen forecourt attendant tablet, and a pitch simulator bar with a live security log. Covers e-tag detection, Open Banking pre-authorisation, Fill Tank partial capture, declined pre-auth, and receipts. Dark mode with amber and emerald accents.">
@@ -1028,7 +1028,7 @@ main.k #pil { display: flex; }
   display: flex;
   gap: 14px;
   align-items: center;
-  animation: logo-in 1s cubic-bezier(.2,.8,.2,1) both;
+  animation: logo-in 0.4s cubic-bezier(.2,.8,.2,1) both;
 }
 .intro-logo i.ibar {
   width: 26px;
@@ -1234,6 +1234,23 @@ main.k #pil { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .ipt, .intro-road-line { animation: none; }
 }
+/* u{2500}u{2500}u{2500} INTRO HORIZON u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500}u{2500} */
+.intro-horizon {
+  position: absolute;
+  bottom: 44%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: rgba(245,158,11,.18);
+  box-shadow: 0 0 18px 4px rgba(245,158,11,.35), 0 0 60px 10px rgba(245,158,11,.12);
+  pointer-events: none;
+  z-index: 0;
+  animation: horizon-pulse 3.5s ease-in-out infinite;
+}
+@keyframes horizon-pulse {
+  0%, 100% { box-shadow: 0 0 18px 4px rgba(245,158,11,.35), 0 0 60px 10px rgba(245,158,11,.12); }
+  50%       { box-shadow: 0 0 28px 7px rgba(245,158,11,.55), 0 0 80px 16px rgba(245,158,11,.20); }
+}
 
 /* ─── MOBILE ──────────────────────────────────────────────────────────────── */
 @media (max-width: 680px) {
@@ -1253,6 +1270,10 @@ main.k #pil { display: flex; }
   /* intro mobile */
   .intro-road { height: 35%; }
   .intro-tag { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .intro-stats { flex-direction: column; align-items: center; }
+  .intro-stat { width: 90%; max-width: 320px; }
 }
 </style></head><body>
 
@@ -1285,6 +1306,8 @@ main.k #pil { display: flex; }
     <div class="ipt" style="left:58%;animation-delay:1.3s;animation-duration:10.5s"></div>
     <div class="ipt" style="left:85%;animation-delay:0.7s;animation-duration:6.2s"></div>
   </div>
+  <!-- amber horizon line -->
+  <div class="intro-horizon" aria-hidden="true"></div>
   <div class="intro-logo h"><i class="ibar" style="width:26px;height:60px"></i>Shesha</div>
   <div class="intro-headline" id="itw1"></div>
   <div class="intro-tag" id="itw2"></div>
@@ -1567,18 +1590,17 @@ function introRipple(e) {
   r.addEventListener('animationend', function() { r.remove(); });
 }
 
-function introStart() {
-  introTypewriter('itw1', 'never wait at the pump again.', 1000, 46);
-  introTypewriter('itw2', 'your e-tag does the talking. you just drive.', 2200, 38);
-  introCounter('isc1', 388, '+', 2800, 1200);
-  introCounter('isc2',  91, '%', 3000, 1100);
-  var ctaBtn = document.querySelector('.intro-cta button');
-  if (ctaBtn) ctaBtn.addEventListener('click', introRipple, { once: false });
-  var _autoAdv = setTimeout(function() {
-    var intro = document.getElementById('intro');
-    if (intro && intro.style.display !== 'none') hideIntro();
-  }, 5000);
-  if (ctaBtn) ctaBtn.addEventListener('click', function() { clearTimeout(_autoAdv); }, { once: true });
-}
-introStart();
+// intro orchestration (inlined — no extra global)
+introTypewriter('itw1', 'never wait at the pump again.', 1000, 46);
+introTypewriter('itw2', 'your e-tag does the talking. you just drive.', 2200, 38);
+introCounter('isc1', 388, '+', 2800, 1200);
+introCounter('isc2',  91, '%', 3000, 1100);
+// isc3 is '3-5m' (a range, not a number) — left as static text intentionally
+var _ctaBtn = document.querySelector('.intro-cta button');
+if (_ctaBtn) _ctaBtn.addEventListener('click', introRipple, { once: false });
+var _autoAdv = setTimeout(function() {
+  var _intro = document.getElementById('intro');
+  if (_intro && _intro.style.display !== 'none') hideIntro();
+}, 5000);
+if (_ctaBtn) _ctaBtn.addEventListener('click', function() { clearTimeout(_autoAdv); }, { once: true });
 </script></body></html>
