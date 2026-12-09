@@ -23,7 +23,7 @@
   --rd: #EF4444;
 }
 *, *:before, *:after { box-sizing: inherit; }
-html, body { margin: 0; }
+html, body { margin: 0; height: 100%; }
 
 /* ─── AURORA BACKGROUND ───────────────────────────────────────────────────── */
 body {
@@ -33,6 +33,12 @@ body {
   position: relative;
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+/* ─── DESKTOP VIEWPORT LOCK ───────────────────────────────────────────────── */
+@media (min-width: 900px) {
+  html, body { height: 100vh; overflow: hidden; }
+  body { display: flex; flex-direction: column; min-height: unset; }
 }
 body::before {
   content: '';
@@ -55,6 +61,7 @@ body::before {
 
 /* Everything sits above the aurora */
 header, .stats, main, .sim, #intro, #sum { position: relative; z-index: 1; }
+header { z-index: 50; }
 
 /* ─── TYPE ────────────────────────────────────────────────────────────────── */
 .h { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
@@ -175,6 +182,55 @@ select:focus-visible { outline: 2px solid var(--am); outline-offset: 2px; }
   color: var(--am);
   margin-right: 4px;
 }
+/* Stats panel as fixed overlay dropdown */
+#stats-panel {
+  display: none;
+  position: fixed;
+  top: 66px; /* below header */
+  left: 0;
+  right: 0;
+  z-index: 300;
+  background: rgba(14,20,32,.97);
+  border-bottom: 1px solid var(--ln);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+/* Stats toggle button in header */
+#stats-toggle {
+  border: 1px solid var(--ln);
+  background: transparent;
+  color: var(--mu);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: 600 13px Inter, Barlow, sans-serif;
+  cursor: pointer;
+  transition: border-color .18s, color .18s;
+}
+#stats-toggle:hover, #stats-toggle.on { border-color: var(--am); color: var(--am); background: rgba(245,158,11,.06); }
+
+/* ─── CP PILL ─────────────────────────────────────────────────────────────── */
+#cp {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: rgba(14,20,32,.88);
+  border: 1px solid rgba(245,158,11,.3);
+  border-radius: 999px;
+  padding: 6px 18px;
+  font: 500 13px Inter, Barlow, sans-serif;
+  color: var(--fg);
+  white-space: nowrap;
+  max-width: calc(100vw - 40px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+  transition: opacity .3s;
+}
+#cp:empty { opacity: 0; pointer-events: none; }
 
 /* ─── MAIN LAYOUT ─────────────────────────────────────────────────────────── */
 main {
@@ -182,8 +238,12 @@ main {
   flex-wrap: wrap;
   gap: 36px;
   justify-content: center;
-  align-items: flex-start;
-  padding: 32px 20px 48px;
+  align-items: center;
+  padding: 20px;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
 }
 main.d .tabw,
 main.a .phw,
@@ -194,9 +254,10 @@ main.k .phw { display: none; }
 @media (min-width: 900px) {
   main {
     flex-wrap: nowrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     gap: 44px;
+    padding-bottom: var(--sim-h, 160px);
   }
   .phw { flex: 0 0 auto; }
   .tabw { flex: 0 0 auto; }
@@ -223,7 +284,8 @@ main.k .phw { display: none; }
 }
 .phone {
   width: 320px;
-  min-height: 690px;
+  max-height: calc(100vh - 160px);
+  height: auto;
   /* Titanium dark outer shell */
   background: linear-gradient(160deg, #2a2d31 0%, #1a1c1f 40%, #131517 100%);
   border-radius: 50px;
@@ -260,7 +322,6 @@ main.k .phw { display: none; }
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 684px;
   position: relative;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.8);
 }
@@ -323,7 +384,8 @@ main.k .phw { display: none; }
 }
 .tab {
   width: min(620px, 100%);
-  min-height: 480px;
+  max-height: calc(100vh - 160px);
+  height: auto;
   /* Space grey outer shell */
   background: linear-gradient(160deg, #2c2f33 0%, #1c1e21 50%, #141618 100%);
   border-radius: 24px;
@@ -648,8 +710,8 @@ input:hover, select:hover { border-color: rgba(245,158,11,.4); }
 /* pump number badge */
 .lane-pump {
   position: absolute;
-  right: 70px;
-  top: 8px;
+  left: 10px;
+  top: 28px;
   font: 700 10px "Barlow Condensed", sans-serif;
   letter-spacing: .08em;
   color: var(--fg);
@@ -794,8 +856,27 @@ input:hover, select:hover { border-color: rgba(245,158,11,.4); }
 .vf { animation: value-flash 0.3s ease both; }
 /* WJH card entrance */
 @keyframes wjh-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(-18px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── WJH CARD POSITION ───────────────────────────────────────────────────── */
+#wjh-card {
+  bottom: calc(var(--sim-h, 160px) + 16px) !important;
+  left: 24px !important;
+  transform: none !important;
+  top: auto !important;
+  max-width: 320px;
+  z-index: 11 !important;
+}
+@media (max-width: 899px) {
+  #wjh-card {
+    bottom: auto !important;
+    top: 70px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - 32px);
+  }
 }
 
 /* ─── PHONE STATUS BAR ────────────────────────────────────────────────────── */
@@ -947,14 +1028,18 @@ input:hover, select:hover { border-color: rgba(245,158,11,.4); }
 
 /* ─── SIMULATOR BAR ───────────────────────────────────────────────────────── */
 .sim {
-  position: sticky;
+  position: fixed;
   bottom: 0;
+  left: 0;
+  right: 0;
   background: rgba(10, 16, 25, .95);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--ln);
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index: 10;
+  z-index: 30;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 .sim .btns {
   display: flex;
@@ -1390,16 +1475,18 @@ main.k #pil { display: flex; }
 }
 
 /* ─── MOBILE ──────────────────────────────────────────────────────────────── */
-@media (max-width: 680px) {
+@media (max-width: 899px) {
+  html, body { height: auto; overflow-x: hidden; overflow-y: auto; }
+  body { display: block; }
   header { padding: 14px 16px; }
   .logo { font-size: 28px; }
-  main { padding: 16px 10px 24px; gap: 20px; flex-wrap: wrap; }
+  main { flex-direction: column; align-items: center; overflow-y: auto; padding: 16px 10px calc(var(--sim-h, 160px) + 24px); gap: 20px; flex-wrap: wrap; overflow: visible; flex: unset; }
   .phw { width: 100%; align-items: center; }
-  .phone { width: min(390px, 100%); transform: none; }
+  .phone { width: min(390px, 100%); transform: none; max-height: none; }
   .phone-inner { min-height: auto; }
   .phw:hover .phone { transform: none; }
   .tabw { display: none; }
-  .tab { width: 100%; }
+  .tab { width: 100%; max-height: none; }
   .sim button:not(.pr) { font-size: 12px; padding: 8px 10px; }
   .intro-logo { font-size: 60px; }
   .intro-headline { font-size: 26px; }
@@ -1411,6 +1498,8 @@ main.k #pil { display: flex; }
   .sw button:first-child { display: none; }
   /* show FAB on mobile */
   #fab-sim { display: flex; }
+  /* cp pill below header on mobile */
+  #cp { top: 60px; }
 }
 @media (max-width: 480px) {
   .intro-stats { flex-direction: column; align-items: center; }
@@ -1421,9 +1510,9 @@ main.k #pil { display: flex; }
 #fab-sim {
   display: none;
   position: fixed;
-  bottom: calc(var(--sim-h, 160px) + 16px);
-  right: 16px;
-  z-index: 25;
+  bottom: 24px;
+  right: 24px;
+  z-index: 400;
   border: 0;
   border-radius: 999px;
   padding: 14px 20px;
@@ -1527,19 +1616,22 @@ body.pilot-active::before {
   <div style="display:flex;gap:10px;align-items:center">
     <div id="live-pill"><span class="dot-pulse"></span>live demo</div>
     <div class="sw" id="sw"></div>
+    <button id="stats-toggle" class="ib" onclick="toggleStats()">📊 stats</button>
     <button class="ib" onclick="document.getElementById('intro').style.display='flex'">Intro</button>
   </div>
 </header>
 
-<!-- ═══ STATS BAR ═════════════════════════════════════════════════════════════ -->
-<div class="stats">
-  <span><b>388+</b>motorists surveyed</span>
-  <span><b>67%</b>feel unsafe paying at night</span>
-  <span><b>82%</b>hit a payment delay</span>
-  <span><b>91%</b>would use a faster lane</span>
-  <span><b>3 to 5 min</b>saved per stop, across 714M stops a year</span>
+<!-- ═══ STATS PANEL (fixed overlay) ══════════════════════════════════════════ -->
+<div id="stats-panel">
+  <div class="stats">
+    <span><b>388+</b>motorists surveyed</span>
+    <span><b>67%</b>feel unsafe paying at night</span>
+    <span><b>82%</b>hit a payment delay</span>
+    <span><b>91%</b>would use a faster lane</span>
+    <span><b>3 to 5 min</b>saved per stop, across 714M stops a year</span>
+  </div>
 </div>
-<div id="cp" class="stats" style="color:var(--fg);font-size:15px"></div>
+<div id="cp" style="color:var(--fg);font-size:15px"></div>
 
 <!-- ═══ MAIN ══════════════════════════════════════════════════════════════════ -->
 <main id="m">
@@ -1610,7 +1702,7 @@ body.pilot-active::before {
     <button onclick="sim('reset')" style="border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--mu);border-radius:10px;padding:9px 14px;font:600 13px Inter,Barlow,sans-serif;cursor:pointer">Reset</button>
     <label class="tg sm"><input type="checkbox" onchange="OFF=this.checked;draw()">Signal lost</label>
     <label class="tg sm"><input type="checkbox" onchange="SND=this.checked;beep(880,.1)">Sound</label>
-    <span id="tm" class="h" style="font-size:22px;color:var(--am);margin-left:auto">0.0s</span>
+    <span id="tm" class="h" style="font-size:22px;color:var(--am);margin-left:auto">0.0s, window up</span>
   </div>
   <!-- collapsible scenario panel -->
   <div id="sim-scenarios" style="display:none;margin-top:10px">
@@ -1645,7 +1737,7 @@ body.pilot-active::before {
       </div>
     </div>
   </div>
-  <details open>
+  <details>
     <summary style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <span>Webhook and security log (no card data ever leaves the bank)</span>
       <button id="log-toggle" onclick="toggleLogMode()" style="border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--mu);border-radius:8px;padding:4px 10px;font:600 11px Inter,Barlow,sans-serif;cursor:pointer;flex-shrink:0">plain english</button>
@@ -1667,7 +1759,7 @@ body.pilot-active::before {
 </div>
 
 <!-- ═══ WJH CARD ══════════════════════════════════════════════════════════ -->
-<div id="wjh-card" style="display:none;position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:19;max-width:480px;width:calc(100% - 32px);background:rgba(14,20,32,.93);border:1px solid var(--ln);border-radius:16px;padding:18px 20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 40px rgba(0,0,0,.7);animation:wjh-in .4s cubic-bezier(.2,.8,.2,1) both">
+<div id="wjh-card" style="display:none;position:fixed;top:auto;left:24px;transform:none;z-index:11;max-width:320px;width:calc(100% - 48px);background:rgba(14,20,32,.93);border:1px solid var(--ln);border-radius:16px;padding:18px 20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 40px rgba(0,0,0,.7);animation:wjh-in .4s cubic-bezier(.2,.8,.2,1) both">
   <div style="font:700 11px Inter,Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:6px">what just happened?</div>
   <div style="font:600 16px Inter,Barlow,sans-serif;line-height:1.4;color:var(--fg)" id="wjh-summary"></div>
   <div style="font:400 13px Inter,Barlow,sans-serif;color:var(--am);margin-top:8px;line-height:1.5" id="wjh-why"></div>
@@ -1679,8 +1771,8 @@ body.pilot-active::before {
 <!-- ═══ JAVASCRIPT — untouched except hideIntro auto-demo addition ════════════ -->
 <script>
 var PR={"Unleaded 95":22.85,"Unleaded 93":22.40,"Diesel 50ppm":21.10},REG="ND 458-921",CAR="VW Polo GTI",TAG="SH-8841";
-var S,tk,tos=[],lg=[],view="p",PT="h",TT="l",SND=false,OFF=false,RUNS=[],Q=2,QU=["CA 213-774","GP 908-112"],HIST=[];
-function hideIntro(){document.getElementById("intro").style.display="none";beep(880,.12);var p=document.getElementById("live-pill");if(p)p.style.display="flex";setTimeout(function(){sim('ok')},3000)}
+var S,tk,tos=[],lg=[],view="p",PT="h",TT="l",SND=true,OFF=false,RUNS=[],Q=2,QU=["CA 213-774","GP 908-112"],HIST=[];
+function showPullIn(){var el=document.getElementById('pull-in-prompt');if(el)return;el=document.createElement('div');el.id='pull-in-prompt';el.style.cssText='position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;gap:10px';var btn=document.createElement('button');btn.textContent='pull in \u2192';btn.style.cssText='background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#080B10;border:0;border-radius:999px;padding:14px 36px;font:700 20px Barlow Condensed,sans-serif;cursor:pointer;letter-spacing:.04em;box-shadow:0 4px 24px #F59E0B55';btn.onclick=function(){el.remove();sim('ok');};var lbl=document.createElement('div');lbl.textContent='tap to simulate a car arriving at the fast lane';lbl.style.cssText='color:#7A8EA8;font:400 12px Inter,Barlow,sans-serif;margin-top:4px';el.appendChild(btn);el.appendChild(lbl);document.body.appendChild(el);}}function hideIntro(){document.getElementById("intro").style.display="none";beep(880,.12);var p=document.getElementById("live-pill");if(p)p.style.display="flex";showPullIn();}
 function tagHTML(){return '<div class="sticker"><div><b class="h" style="font-size:22px">Shesha</b><div style="font-size:12px">E-tag '+TAG+'</div></div><div class="bars"></div></div>'}
 function hdr(){return '<div class="row"><b class="h" style="font-size:22px">Shesha</b><span class="av">LM</span></div>'}
 function actv(){return '<b>Activity</b>'+(HIST.length?HIST.map(function(x){return '<div class="card"><div class="row"><b>Engen Fast Lane, Pump 1</b><b>'+R(x.a)+'</b></div><div class="sm">Today, '+x.g+', '+x.l.toFixed(2)+' L, VAT '+R(x.a*15/115)+'</div></div>'}).join(''):'<div class="card sm">No fills yet. Run a simulation and your receipts will show here.</div>')}
@@ -1696,17 +1788,6 @@ function PN(){var m={detected:"Tag read at Engen Fast Lane, Pump 1",authed:R(cap
 function hist(){if(!HIST.length)return '<div class="card sm">Recent fills appear here with VAT invoices.</div>';var t=0;HIST.forEach(function(x){t+=x.a});return '<div class="card"><div class="row"><b>Recent fills</b><span class="sm">This session: '+R(t)+'</span></div>'+HIST.slice(0,3).map(function(x){return '<div class="row sm" style="margin-top:5px"><span>'+x.g+', '+x.l.toFixed(1)+' L</span><span>'+R(x.a)+', VAT '+R(x.a*15/115)+'</span></div>'}).join('')+'</div>'}
 var CP={idle:"Ready. Press any simulator button to start a refuel cycle.",detected:"E-tag read at the lane entrance. No card, no window down.",authed:"Funds are held before a drop is poured. Pump 1 is unlocked.",declined:"No guaranteed funds, no fuel. The driver is sent to a standard pump.",fuelling:"Live pour. The driver stays in the car with the window up.",settled:"Exact amount captured, unused hold released, VAT receipt sent."};
 setInterval(function(){var e=S.t0?((S.t1||Date.now())-S.t0)/1000:0,t=document.getElementById("tm");if(t)t.textContent=e.toFixed(1)+"s, window up"},100);
-function pilot(){
- function pair(t,a,b){return '<div class="card"><b>'+t+'</b>'+[["Standard lane",b,"var(--rd)"],["Shesha Fast Lane",a,"var(--gr)"]].map(function(x){return '<div class="row sm" style="margin-top:7px"><span>'+x[0]+'</span><b style="color:var(--fg)">'+Math.floor(x[1]/60)+'m '+(x[1]%60)+'s</b></div><div class="bar"><b style="width:'+x[1]/3.2+'%;background:'+x[2]+'"></b></div>'}).join('')+'</div>'}
- var f=RUNS.length?Math.min.apply(null,RUNS).toFixed(1)+'s':'none yet';
- return '<div class="sm">Sample figures, replaced by real timings from the 4-week KZN pilot.</div>'+pair('Average time at the pump, peak',41,312)+pair('Average time at the pump, off-peak',33,185)+'<div class="card"><b>This demo session</b><div class="sm">Fills completed: '+RUNS.length+'. Fastest start to drive-off: '+f+'.</div></div><div class="card"><b>What Engen gets</b><div class="sm">More cars through each pump at peak, no offline POS stalls, no card handling at the pump, one reconciled settlement per shift.</div></div><div class="card"><b>What is real today</b><div class="sm">Driver app, Open Banking hold and capture, VAT receipts, attendant tablet, reconciliation.</div><b style="display:block;margin-top:8px">Arriving in the pilot phase</b><div class="sm">Low-power e-tag reader at the lane entrance and the pump unlock relay.</div></div>'}
-var ROI={v:650,a:25,p:600,w:0},QW=[135,420,900],WN=['Standard weekday commute','Month-end rush','N2/N3 holiday peak'],WK=[[380,190,60],[372,165,150],[385,150,280],[378,140,410]];
-function ms(s){s=Math.round(s);return Math.floor(s/60)+'m '+(s%60<10?'0':'')+(s%60)+'s'}
-function Rk(n){return 'R'+Math.round(n).toLocaleString('en-ZA')}
-function mdl(){var q=QW[ROI.w],ct=q+255,st=140,ad=ROI.a/100,ret=ROI.v*0.35*(q/900*0.2)*Math.min(1,ad*2);return{q:q,ct:ct,st:st,sv:ct-st,fa:(1-st/ct)*100,tp:(375/260-1)*100,hr:ROI.v*ad*(ct-st)*30/3600,cr:ret*30,rv:ret*30*ROI.p,dl:ROI.v*ad*0.82*30}}
-function calc(){var m=mdl(),T=function(i,v){var e=document.getElementById(i);if(e)e.textContent=v},N=function(n){return Math.round(n).toLocaleString('en-ZA')};T('o_v',ROI.v.toLocaleString('en-ZA')+' cars/day');T('o_a',ROI.a+'%');T('o_p',Rk(ROI.p));T('k1',ms(m.sv));T('k1b','Conventional '+ms(m.ct)+' vs Shesha '+ms(m.st)+', '+m.fa.toFixed(0)+'% faster');T('k2','+'+m.tp.toFixed(0)+'%');T('x1',N(m.hr)+' h');T('x2',N(m.cr));T('x3',Rk(m.rv));T('x4',N(m.dl))}
-function sl(id,lab,min,max,step){return '<label class="sl"><span class="row"><span>'+lab+'</span><b id="o_'+id+'"></b></span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+ROI[id]+'" oninput="ROI.'+id+'=+this.value;calc()"></label>'}
-function gb(n,it,mx){var t=0;it.forEach(function(x){t+=x[1]});return '<div class="card"><div class="row"><b>'+n+'</b><b>'+ms(t)+'</b></div><div class="gb" style="width:'+t/mx*100+'%">'+it.filter(function(x){return x[1]>0}).map(function(x){return '<span title="'+x[0]+'" style="flex:'+x[1]+';background:'+x[2]+'"></span>'}).join('')+'</div>'+it.map(function(x){return '<div class="row sm"><span><i class="dot" style="background:'+x[2]+'"></i>'+x[0]+'</span><span>'+ms(x[1])+'</span></div>'}).join('')+'</div>'}
 function pilot(){var m=mdl(),q=m.q,hs=0;HIST.forEach(function(x){hs+=x.a});
  var live=RUNS.length?'Last live fill: '+RUNS[RUNS.length-1].toFixed(1)+'s start to drive-off at demo speed. '+HIST.length+' fills, '+R(hs)+' captured this session.':'Run a refuel in the simulator and its result is synced here.';
  return '<div class="card" style="border-color:var(--gr)"><span class="sm">Synced with the live demo</span><div>'+live+'</div></div>'+
@@ -1850,14 +1931,8 @@ introCounter('isc2',  91, '%', 3000, 1100);
 // isc3 is '3-5m' (a range, not a number) — left as static text intentionally
 var _ctaBtn = document.querySelector('.intro-cta button');
 if (_ctaBtn) _ctaBtn.addEventListener('click', introRipple, { once: false });
-var _autoAdv = setTimeout(function() {
-  var _intro = document.getElementById('intro');
-  if (_intro && _intro.style.display !== 'none') { hideIntro(); setTimeout(startTour, 100); }
-}, 5000);
-if (_ctaBtn) _ctaBtn.addEventListener('click', function() {
-  clearTimeout(_autoAdv);
-  setTimeout(startTour, 100);
-}, { once: true });
+// auto-advance removed — presenter controls when to drive in
+// tour starts automatically via hideIntro -> showPullIn
 /* ─── LANE STATE CLASSES (driven by #cp, not draw()) ─────────────────── */
 (function() {
   var lane = document.getElementById('lane');
@@ -2002,6 +2077,16 @@ function showWJH(st) {
   }).observe(cpEl, { characterData: true, childList: true, subtree: true });
 })();
 
+/* ─── STATS PANEL TOGGLE ────────────────────────────────────────────────── */
+function toggleStats() {
+  var panel  = document.getElementById('stats-panel');
+  var toggle = document.getElementById('stats-toggle');
+  if (!panel) return;
+  var open = panel.style.display === 'block';
+  panel.style.display = open ? 'none' : 'block';
+  if (toggle) toggle.classList.toggle('on', !open);
+}
+
 /* ─── SIM PANEL TOGGLE ─────────────────────────────────────────────────── */
 var _simOpen = false;
 function toggleSimPanel(forceOpen) {
@@ -2012,14 +2097,18 @@ function toggleSimPanel(forceOpen) {
   panel.style.display = _simOpen ? 'block' : 'none';
   if (toggle) toggle.textContent = _simOpen ? '⚡ run a scenario ▴' : '⚡ run a scenario ▾';
 }
-if (window.innerWidth > 680) toggleSimPanel(true);
+if (window.innerWidth > 899) toggleSimPanel(true);
 
 /* ─── TRACK SIM BAR HEIGHT FOR FAB POSITIONING ─────────────────────── */
 (function() {
   var simEl = document.querySelector('.sim');
   if (!simEl || !window.ResizeObserver) return;
   new ResizeObserver(function() {
-    document.documentElement.style.setProperty('--sim-h', simEl.offsetHeight + 'px');
+    var h = simEl.offsetHeight;
+    document.documentElement.style.setProperty('--sim-h', h + 'px');
+    /* keep WJH card above sim bar */
+    var wjh = document.getElementById('wjh-card');
+    if (wjh) wjh.style.bottom = (h + 16) + 'px';
   }).observe(simEl);
 })();
 
@@ -2143,4 +2232,6 @@ function toggleLogMode() {
     }, 0);
   });
 })();
-</script></body></html>
+</script>
+<div style="text-align:center;padding:8px 0 4px;color:#3a4a5e;font:400 11px Inter,Barlow,sans-serif;letter-spacing:.06em">built by aya core studios</div>
+</body></html>
