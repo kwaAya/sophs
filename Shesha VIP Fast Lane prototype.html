@@ -1057,7 +1057,7 @@ main.k #pil { display: flex; }
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 700;
   letter-spacing: -.01em;
-  animation: stat-in .7s .15s ease both;
+  min-height: 1.2em;
 }
 
 .intro-stats {
@@ -1143,6 +1143,98 @@ main.k #pil { display: flex; }
   animation: stat-in .5s 1.8s ease forwards;
 }
 
+/* ─── INTRO CTA RIPPLE ────────────────────────────────────────────────────── */
+.intro-cta button { position: relative; overflow: hidden; }
+.cta-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,.35);
+  transform: scale(0);
+  animation: cta-rip .55s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes cta-rip {
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* ─── INTRO ROAD ─────────────────────────────────────────────────────────── */
+.intro-road {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  perspective: 320px;
+  perspective-origin: 50% 0%;
+}
+.intro-road::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -60%;
+  right: -60%;
+  height: 100%;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    rgba(14,20,32,.55) 30%,
+    rgba(8,11,16,.85) 100%
+  );
+  transform: rotateX(55deg);
+  transform-origin: bottom center;
+}
+.intro-road-line {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%) rotateX(55deg);
+  transform-origin: bottom center;
+  width: 4px;
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(245,158,11,.55) 0px,
+    rgba(245,158,11,.55) 18px,
+    transparent 18px,
+    transparent 34px
+  );
+  animation: road-scroll 1.1s linear infinite;
+}
+@keyframes road-scroll {
+  from { background-position: 0 0; }
+  to   { background-position: 0 -34px; }
+}
+
+/* ─── INTRO PARTICLES ────────────────────────────────────────────────────── */
+.intro-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.ipt {
+  position: absolute;
+  bottom: -6px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(245,158,11,.6);
+  box-shadow: 0 0 6px rgba(245,158,11,.4);
+  animation: ipt-rise linear infinite both;
+}
+@keyframes ipt-rise {
+  0%   { transform: translateY(0)   scale(1);   opacity: 0;   }
+  10%  { opacity: .8; }
+  80%  { opacity: .4; }
+  100% { transform: translateY(-100vh) scale(.4); opacity: 0;  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ipt, .intro-road-line { animation: none; }
+}
+
 /* ─── MOBILE ──────────────────────────────────────────────────────────────── */
 @media (max-width: 680px) {
   header { padding: 14px 16px; }
@@ -1158,24 +1250,52 @@ main.k #pil { display: flex; }
   .intro-logo { font-size: 60px; }
   .intro-headline { font-size: 26px; }
   .intro-stat .n { font-size: 26px; }
+  /* intro mobile */
+  .intro-road { height: 35%; }
+  .intro-tag { font-size: 16px; }
 }
 </style></head><body>
 
 <!-- ═══ INTRO SCREEN ═════════════════════════════════════════════════════════ -->
 <div id="intro">
+  <!-- road layer -->
+  <div class="intro-road" aria-hidden="true">
+    <div class="intro-road-line"></div>
+  </div>
+  <!-- particle field -->
+  <div class="intro-particles" aria-hidden="true">
+    <div class="ipt" style="left:8%;animation-delay:0s;animation-duration:7s"></div>
+    <div class="ipt" style="left:17%;animation-delay:1.1s;animation-duration:9s"></div>
+    <div class="ipt" style="left:28%;animation-delay:2.3s;animation-duration:6.5s"></div>
+    <div class="ipt" style="left:36%;animation-delay:0.6s;animation-duration:8s"></div>
+    <div class="ipt" style="left:45%;animation-delay:3.1s;animation-duration:7.5s"></div>
+    <div class="ipt" style="left:54%;animation-delay:1.8s;animation-duration:9.5s"></div>
+    <div class="ipt" style="left:63%;animation-delay:0.3s;animation-duration:6s"></div>
+    <div class="ipt" style="left:72%;animation-delay:2.7s;animation-duration:8.5s"></div>
+    <div class="ipt" style="left:80%;animation-delay:1.4s;animation-duration:7s"></div>
+    <div class="ipt" style="left:88%;animation-delay:3.6s;animation-duration:10s"></div>
+    <div class="ipt" style="left:93%;animation-delay:0.9s;animation-duration:8s"></div>
+    <div class="ipt" style="left:4%;animation-delay:2s;animation-duration:9s"></div>
+    <div class="ipt" style="left:22%;animation-delay:4.2s;animation-duration:8s"></div>
+    <div class="ipt" style="left:50%;animation-delay:0.5s;animation-duration:7.2s"></div>
+    <div class="ipt" style="left:67%;animation-delay:1.6s;animation-duration:9.8s"></div>
+    <div class="ipt" style="left:76%;animation-delay:3.0s;animation-duration:6.8s"></div>
+    <div class="ipt" style="left:11%;animation-delay:2.5s;animation-duration:8.5s"></div>
+    <div class="ipt" style="left:40%;animation-delay:4.8s;animation-duration:7.8s"></div>
+    <div class="ipt" style="left:58%;animation-delay:1.3s;animation-duration:10.5s"></div>
+    <div class="ipt" style="left:85%;animation-delay:0.7s;animation-duration:6.2s"></div>
+  </div>
   <div class="intro-logo h"><i class="ibar" style="width:26px;height:60px"></i>Shesha</div>
-  <div class="intro-headline">never wait at the pump again</div>
-  <div class="intro-tag">your tag does the talking. you just drive.</div>
+  <div class="intro-headline" id="itw1"></div>
+  <div class="intro-tag" id="itw2"></div>
 
   <div class="intro-stats">
-    <div class="intro-stat"><span class="n">388+</span><span class="l">motorists surveyed</span></div>
-    <div class="intro-stat"><span class="n">91%</span><span class="l">would use a Fast Lane</span></div>
-    <div class="intro-stat"><span class="n">82%</span><span class="l">hit a payment delay</span></div>
-    <div class="intro-stat"><span class="n">67%</span><span class="l">feel unsafe paying at night</span></div>
-    <div class="intro-stat"><span class="n">3–5m</span><span class="l">saved per stop</span></div>
+    <div class="intro-stat"><span class="n" id="isc1">388+</span><span class="l">motorists surveyed</span></div>
+    <div class="intro-stat"><span class="n" id="isc2">91%</span><span class="l">would use a Fast Lane</span></div>
+    <div class="intro-stat"><span class="n" id="isc3">3–5m</span><span class="l">saved per stop</span></div>
   </div>
 
-  <div class="intro-pilot"><b>Engen South Africa, KZN pilot</b><br>4 weeks, 400+ drivers. Shesha Fast Lane against conventional lanes, peak and off-peak.</div>
+  <div class="intro-pilot"><b>Engen South Africa · KZN pilot</b><br>4 weeks, 400+ drivers. Shesha Fast Lane against conventional lanes, peak and off-peak.</div>
 
   <div class="intro-cta"><button onclick="hideIntro()">drive in →</button></div>
   <div class="intro-fine">Shesha Technologies (Pty) Ltd &nbsp;·&nbsp; sheshatag.co.za</div>
@@ -1404,4 +1524,61 @@ function draw(){
  document.getElementById("sw").innerHTML=[["p","Presenter"],["d","Driver"],["a","Attendant"],["k","Pilot ROI"]].map(function(v){return '<button class="'+(v[0]==view?"on":"")+'" onclick="view=\''+v[0]+'\';draw()">'+v[1]+'</button>'}).join("");
  var l=document.getElementById("lg");l.textContent=lg.length?lg.join("\n"):"Press a simulator button to start a refuel cycle.";l.scrollTop=l.scrollHeight;document.getElementById("cp").textContent=CP[S.st]+(OFF?" Signal is down, so the tag is checked against a signed offline cache.":"");rrp();document.getElementById("car").className="car s-"+S.st;document.getElementById("rg").className="ring r-"+S.st;document.getElementById("pt").innerHTML=tabsH();document.querySelectorAll(".wf").forEach(function(e){e.style.opacity=OFF?.25:1})}
 draw();
+
+/* ─── INTRO ENHANCEMENTS ───────────────────────────────────────────────── */
+function introTypewriter(id, text, startMs, rate) {
+  rate = rate || 48;
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = '';
+  setTimeout(function() {
+    var i = 0;
+    var iv = setInterval(function() {
+      el.textContent = text.slice(0, ++i);
+      if (i >= text.length) clearInterval(iv);
+    }, rate);
+  }, startMs);
+}
+
+function introCounter(id, target, suffix, startMs, durationMs) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = '0' + suffix;
+  setTimeout(function() {
+    var t0 = performance.now();
+    function step(now) {
+      var pct = Math.min(1, (now - t0) / durationMs);
+      pct = 1 - (1 - pct) * (1 - pct);
+      el.textContent = Math.round(target * pct) + suffix;
+      if (pct < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }, startMs);
+}
+
+function introRipple(e) {
+  var btn = e.currentTarget;
+  var r = document.createElement('span');
+  r.className = 'cta-ripple';
+  var rect = btn.getBoundingClientRect();
+  var size = Math.max(rect.width, rect.height) * 2;
+  r.style.cssText = 'width:'+size+'px;height:'+size+'px;left:'+(e.clientX-rect.left-size/2)+'px;top:'+(e.clientY-rect.top-size/2)+'px';
+  btn.appendChild(r);
+  r.addEventListener('animationend', function() { r.remove(); });
+}
+
+function introStart() {
+  introTypewriter('itw1', 'never wait at the pump again.', 1000, 46);
+  introTypewriter('itw2', 'your e-tag does the talking. you just drive.', 2200, 38);
+  introCounter('isc1', 388, '+', 2800, 1200);
+  introCounter('isc2',  91, '%', 3000, 1100);
+  var ctaBtn = document.querySelector('.intro-cta button');
+  if (ctaBtn) ctaBtn.addEventListener('click', introRipple, { once: false });
+  var _autoAdv = setTimeout(function() {
+    var intro = document.getElementById('intro');
+    if (intro && intro.style.display !== 'none') hideIntro();
+  }, 5000);
+  if (ctaBtn) ctaBtn.addEventListener('click', function() { clearTimeout(_autoAdv); }, { once: true });
+}
+introStart();
 </script></body></html>
