@@ -23,7 +23,7 @@
   --rd: #EF4444;
 }
 *, *:before, *:after { box-sizing: inherit; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden auto; }
 
 /* ─── AURORA BACKGROUND ───────────────────────────────────────────────────── */
 body {
@@ -31,14 +31,19 @@ body {
   color: var(--fg);
   font: 15px/1.5 Inter, Barlow, system-ui, sans-serif;
   position: relative;
-  min-height: 100vh;
   overflow-x: hidden;
 }
 
-/* ─── DESKTOP VIEWPORT LOCK ───────────────────────────────────────────────── */
+/* ─── DESKTOP LAYOUT ──────────────────────────────────────────────────────── */
 @media (min-width: 900px) {
-  html, body { height: 100vh; overflow: hidden; }
-  body { display: flex; flex-direction: column; min-height: unset; }
+  html { height: 100%; overflow: hidden; }
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    min-height: unset;
+  }
 }
 body::before {
   content: '';
@@ -239,10 +244,10 @@ main {
   gap: 36px;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 20px 20px calc(var(--sim-h, 120px) + 20px);
   flex: 1;
-  overflow: hidden;
   min-height: 0;
+  overflow-y: auto;
   position: relative;
 }
 main.d .tabw,
@@ -252,15 +257,21 @@ main.k .phw { display: none; }
 
 /* Side-by-side on wide screens */
 @media (min-width: 900px) {
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   main {
     flex-wrap: nowrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     gap: 44px;
-    padding-bottom: var(--sim-h, 160px);
+    padding: 16px 20px calc(var(--sim-h, 120px) + 16px);
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
   }
   .phw { flex: 0 0 auto; }
   .tabw { flex: 0 0 auto; }
+  .phone { max-height: calc(100vh - 170px); }
+  .tab   { max-height: calc(100vh - 170px); }
 }
 
 /* ─── DEVICE CAPTIONS ─────────────────────────────────────────────────────── */
@@ -284,7 +295,7 @@ main.k .phw { display: none; }
 }
 .phone {
   width: 320px;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 220px);
   height: auto;
   /* Titanium dark outer shell */
   background: linear-gradient(160deg, #2a2d31 0%, #1a1c1f 40%, #131517 100%);
@@ -384,7 +395,7 @@ main.k .phw { display: none; }
 }
 .tab {
   width: min(620px, 100%);
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 220px);
   height: auto;
   /* Space grey outer shell */
   background: linear-gradient(160deg, #2c2f33 0%, #1c1e21 50%, #141618 100%);
@@ -1415,6 +1426,9 @@ main.k #pil { display: flex; }
   z-index: -1;
   perspective: 320px;
   perspective-origin: 50% 0%;
+  /* fade the hard top edge into nothing */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
 }
 .intro-road::before {
   content: '';
@@ -1425,7 +1439,7 @@ main.k #pil { display: flex; }
   height: 100%;
   background: linear-gradient(180deg,
     transparent 0%,
-    rgba(14,20,32,.55) 30%,
+    rgba(14,20,32,.3) 40%,
     rgba(8,11,16,.85) 100%
   );
   transform: rotateX(55deg);
@@ -1487,7 +1501,7 @@ main.k #pil { display: flex; }
   left: 0;
   width: 100%;
   height: 2px;
-  background: rgba(245,158,11,.18);
+  background: transparent;
   box-shadow: 0 0 18px 4px rgba(245,158,11,.35), 0 0 60px 10px rgba(245,158,11,.12);
   pointer-events: none;
   z-index: 0;
